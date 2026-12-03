@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>EK Prep</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="EK Prep"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#14213d"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><script>window.EKGEO="libs/";window.EKAPP=true;window.EKVER="20261123-2014";</script><script>(function(){var g="ekprep",a="files";function b(){return new Promise(function(e,n){var t=indexedDB.open(g,1);t.onupgradeneeded=function(){t.result.createObjectStore(a)},t.onsuccess=function(){e(t.result)},t.onerror=function(){n(t.error)}})}function u(e,n){return b().then(function(t){return new Promise(function(r,i){var o=t.transaction(a,e),v=n(o.objectStore(a));o.oncomplete=function(){r(v&&v.result)},o.onerror=function(){i(o.error)},o.onabort=function(){i(o.error||new Error("abort"))}})})}function l(e){return e?e.slice(0,8).arrayBuffer().then(function(n){var t=new DataView(n);if(String.fromCharCode(t.getUint8(0),t.getUint8(1),t.getUint8(2),t.getUint8(3))!=="EKB1")throw new Error("Non \xE8 un file biblioteca EK (.ekb)");var r=t.getUint32(4,!0);return e.slice(8,8+r).text().then(function(i){var o=JSON.parse(i);return{blob:e,dir:o.files,meta:o.meta||{},base:8+r}})}):Promise.resolve(null)}var c=null,s=u("readonly",function(e){return e.get("kb")}).then(l).then(function(e){return c=e,e}).catch(function(){return null});function f(e){return{ok:!1,status:e,json:function(){return Promise.reject(new Error(String(e)))},text:function(){return Promise.reject(new Error(String(e)))}}}window.kbFetch=function(e){return s.then(function(n){if(n){var t=n.dir[e];if(!t)return f(404);var r=n.blob.slice(n.base+t[0],n.base+t[0]+t[1]);return{ok:!0,status:200,json:function(){return r.text().then(JSON.parse)},text:function(){return r.text()}}}return fetch(e).catch(function(){return f(0)})})};function p(e,n){n("Controllo il file\u2026"),l(e).then(function(t){return n("Copio la biblioteca nell\u2019app ("+Math.round(e.size/1e6)+" MB)\u2026"),e.arrayBuffer().then(function(r){var i=new Blob([r],{type:"application/octet-stream"});return u("readwrite",function(o){return o.put(i,"kb")}).then(function(){return t})})}).then(function(t){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}n("Biblioteca caricata ("+(t.meta.built||"")+"). Riavvio\u2026"),setTimeout(function(){location.reload()},700)}).catch(function(t){n("Non riuscito: "+(t&&t.message||t))})}function d(e){var n=document.createElement("input");n.type="file",n.onchange=function(){n.files&&n.files[0]&&p(n.files[0],function(t){e&&(e.textContent=t)})},n.click()}window.EKB={ready:s,chip:function(){return c?"<span>Biblioteca del "+(c.meta.built||"?")+' <a href="#" onclick="EKB.pick(this);return false">aggiorna</a></span>':""},pick:function(e){d(e)},showLoad:function(){var e=document.getElementById("kbstat");if(!(!e||document.getElementById("ekb-load"))){var n=document.createElement("div");n.className="ekb-bar",n.innerHTML='<button id="ekb-load">Carica la biblioteca (EK_biblioteca.ekb)</button><span id="ekb-msg">Una volta sola: scegli il file in File sull\u2019iPad. Resta nell\u2019app, anche offline.</span>',e.parentNode.insertBefore(n,e.nextSibling),document.getElementById("ekb-load").onclick=function(){d(document.getElementById("ekb-msg"))}}}},("serviceWorker"in navigator&&location.protocol==="https:"||location.hostname==="localhost")&&window.addEventListener("load",function(){if(navigator.serviceWorker){navigator.serviceWorker.register("sw.js").then(function(n){function t(r){if(!(!r||document.getElementById("ekb-upd"))){var i=document.createElement("button");i.id="ekb-upd",i.className="ekb-upd",i.textContent="Nuova versione pronta \u2013 tocca per aggiornare",i.onclick=function(){r.postMessage("skipWaiting")},document.body.appendChild(i)}}n.waiting&&navigator.serviceWorker.controller&&t(n.waiting),n.addEventListener("updatefound",function(){var r=n.installing;r&&r.addEventListener("statechange",function(){r.state==="installed"&&navigator.serviceWorker.controller&&t(r)})})}).catch(function(){});var e=!1;navigator.serviceWorker.addEventListener("controllerchange",function(){e||(e=!0,location.reload())})}})})();
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>EK Prep</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="EK Prep"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#14213d"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png"><script>window.EKGEO="libs/";window.EKAPP=true;window.EKVER="20261203-1146";</script><script>(function(){var g="ekprep",a="files";function b(){return new Promise(function(e,n){var t=indexedDB.open(g,1);t.onupgradeneeded=function(){t.result.createObjectStore(a)},t.onsuccess=function(){e(t.result)},t.onerror=function(){n(t.error)}})}function u(e,n){return b().then(function(t){return new Promise(function(r,i){var o=t.transaction(a,e),v=n(o.objectStore(a));o.oncomplete=function(){r(v&&v.result)},o.onerror=function(){i(o.error)},o.onabort=function(){i(o.error||new Error("abort"))}})})}function l(e){return e?e.slice(0,8).arrayBuffer().then(function(n){var t=new DataView(n);if(String.fromCharCode(t.getUint8(0),t.getUint8(1),t.getUint8(2),t.getUint8(3))!=="EKB1")throw new Error("Non \xE8 un file biblioteca EK (.ekb)");var r=t.getUint32(4,!0);return e.slice(8,8+r).text().then(function(i){var o=JSON.parse(i);return{blob:e,dir:o.files,meta:o.meta||{},base:8+r}})}):Promise.resolve(null)}var c=null,s=u("readonly",function(e){return e.get("kb")}).then(l).then(function(e){return c=e,e}).catch(function(){return null});function f(e){return{ok:!1,status:e,json:function(){return Promise.reject(new Error(String(e)))},text:function(){return Promise.reject(new Error(String(e)))}}}window.kbFetch=function(e){return s.then(function(n){if(n){var t=n.dir[e];if(!t)return f(404);var r=n.blob.slice(n.base+t[0],n.base+t[0]+t[1]);return{ok:!0,status:200,json:function(){return r.text().then(JSON.parse)},text:function(){return r.text()}}}return fetch(e).catch(function(){return f(0)})})};function p(e,n){n("Controllo il file\u2026"),l(e).then(function(t){return n("Copio la biblioteca nell\u2019app ("+Math.round(e.size/1e6)+" MB)\u2026"),e.arrayBuffer().then(function(r){var i=new Blob([r],{type:"application/octet-stream"});return u("readwrite",function(o){return o.put(i,"kb")}).then(function(){return t})})}).then(function(t){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}n("Biblioteca caricata ("+(t.meta.built||"")+"). Riavvio\u2026"),setTimeout(function(){location.reload()},700)}).catch(function(t){n("Non riuscito: "+(t&&t.message||t))})}function d(e){var n=document.createElement("input");n.type="file",n.onchange=function(){n.files&&n.files[0]&&p(n.files[0],function(t){e&&(e.textContent=t)})},n.click()}window.EKB={ready:s,chip:function(){return c?"<span>Biblioteca del "+(c.meta.built||"?")+' <a href="#" onclick="EKB.pick(this);return false">aggiorna</a></span>':""},pick:function(e){d(e)},showLoad:function(){var e=document.getElementById("kbstat");if(!(!e||document.getElementById("ekb-load"))){var n=document.createElement("div");n.className="ekb-bar",n.innerHTML='<button id="ekb-load">Carica la biblioteca (EK_biblioteca.ekb)</button><span id="ekb-msg">Una volta sola: scegli il file in File sull\u2019iPad. Resta nell\u2019app, anche offline.</span>',e.parentNode.insertBefore(n,e.nextSibling),document.getElementById("ekb-load").onclick=function(){d(document.getElementById("ekb-msg"))}}}},("serviceWorker"in navigator&&location.protocol==="https:"||location.hostname==="localhost")&&window.addEventListener("load",function(){if(navigator.serviceWorker){navigator.serviceWorker.register("sw.js").then(function(n){function t(r){if(!(!r||document.getElementById("ekb-upd"))){var i=document.createElement("button");i.id="ekb-upd",i.className="ekb-upd",i.textContent="Nuova versione pronta \u2013 tocca per aggiornare",i.onclick=function(){r.postMessage("skipWaiting")},document.body.appendChild(i)}}n.waiting&&navigator.serviceWorker.controller&&t(n.waiting),n.addEventListener("updatefound",function(){var r=n.installing;r&&r.addEventListener("statechange",function(){r.state==="installed"&&navigator.serviceWorker.controller&&t(r)})})}).catch(function(){});var e=!1;navigator.serviceWorker.addEventListener("controllerchange",function(){e||(e=!0,location.reload())})}})})();
 </script><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}.ekb-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.ekb-bar button{font:inherit;font-size:.85rem;padding:6px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}.ekb-upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:99;background:#14213d;color:#fff;border:0;border-radius:999px;padding:10px 18px;font:inherit;box-shadow:0 4px 14px rgba(0,0,0,.25)}</style></head><body><title>A350 Flight Prep</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -259,7 +259,7 @@ mark{background:color-mix(in srgb,var(--accent) 35%,transparent);color:inherit;b
       <p>Trascina qui il PDF dell'OFP, oppure un briefing salvato (<b>…_brief.json</b>) per aprirlo anche offline.</p>
       <div class="row">
         <label class="btn" for="ofp">Scegli PDF</label>
-        <input type="file" id="ofp" accept="application/pdf,.pdf,application/json,.json" hidden>
+        <input type="file" id="ofp" hidden>
         <select class="btn" id="len" aria-label="Lunghezza del briefing"><option value="short" selected>Breve</option><option value="full">Completo</option></select>
         <label class="btn" for="prepf" id="preplbl" hidden>File di preparazione</label><input type="file" id="prepf" hidden>
         <button class="btn primary" id="go" disabled>Prepara il volo</button>
@@ -1237,7 +1237,7 @@ async function loadKB() {
     } catch (e) {
       console.warn("study", e);
     }
-    $("#kbstat").innerHTML = KB.index.docs.map((d) => `<span>${esc(d.short || d.name)} \xB7 ${esc(d.rev || "")}</span>`).join("") + `<span>${KB.index.sections.length} sezioni</span>` + (window.EKAPP ? `<span>App offline · versione 23/11 20:14</span>` : "") + (window.EKB ? EKB.chip() : "");
+    $("#kbstat").innerHTML = KB.index.docs.map((d) => `<span>${esc(d.short || d.name)} \xB7 ${esc(d.rev || "")}</span>`).join("") + `<span>${KB.index.sections.length} sezioni</span>` + (window.EKAPP ? `<span>App offline · versione 03/12 11:46</span>` : "") + (window.EKB ? EKB.chip() : "");
   } catch (e) {
     $("#kbstat").innerHTML = `<span class="err">Biblioteca non caricata</span>`;
     EKB.showLoad();
@@ -1312,11 +1312,45 @@ async function analyzeCharts(info, sig, SHORT) {
   if (!ch.length || !sampleFn) return { text: "" };
   const lim = await sampleFn.limits().catch(() => null);
   if (!(lim == null ? void 0 : lim.images)) return { err: { code: "images_unavailable", message: "images not available in this view" } };
-  const n = Math.max(1, lim.images.maxCount || ch.length), batches = [];
+  const n = Math.max(1, Math.min(4, lim.images.maxCount || 4)), batches = [];
   for (let i = 0; i < ch.length; i += n) batches.push(ch.slice(i, i + n));
   const rb = routeBrief();
-  const parts = await Promise.all(batches.map((b) => sampleFn(
-    `The ${b.length} attached images are the weather charts of this flight's briefing package, in this order: ${b.map((c) => "OFP p." + c.page).join(", ")}. They typically include WAFC SIGWX charts (several validity times, e.g. FL250-630), wind/temperature charts (sometimes with turbulence shading), a vertical cross-section along the route, and a route/overview chart.
+  const wxLbl = document.querySelector('#steps [data-s="wx"]'), wxTxt = wxLbl == null ? void 0 : wxLbl.textContent;
+  let doneN = 0;
+  const tick = () => {
+    if (wxLbl) wxLbl.textContent = `${wxTxt} ${doneN}/${batches.length}`;
+  };
+  tick();
+  const one = (b) => {
+    const c = new AbortController();
+    const ab = () => c.abort();
+    sig.addEventListener("abort", ab, { once: true });
+    const tm = setTimeout(() => c.abort(), window.WX_TIMEOUT || 15e4);
+    return sampleFn(PROMPT_WX(b, rb, SHORT), { signal: c.signal, modelTier: "default", images: b.map((c2) => c2.blob) }).then((r) => r.text).catch((e) => {
+      if (sig.aborted) throw e;
+      trace(`carte p.${b.map((c2) => c2.page).join(",")}: non analizzate (${c.signal.aborted ? "tempo scaduto" : errText(e)})`);
+      return "";
+    }).finally(() => {
+      clearTimeout(tm);
+      sig.removeEventListener("abort", ab);
+      doneN++;
+      tick();
+    });
+  };
+  const parts = [];
+  let qi = 0;
+  await Promise.all([0, 1].map(async () => {
+    while (qi < batches.length) {
+      const k = qi++;
+      parts[k] = await one(batches[k]);
+    }
+  }));
+  if (wxLbl) wxLbl.textContent = wxTxt;
+  trace(`carte meteo analizzate: ${ch.length} (OFP p.${ch.map((c) => c.page).join(", ")})`);
+  return { text: parts.filter(Boolean).join("\n\n") };
+}
+function PROMPT_WX(b, rb, SHORT) {
+  return `The ${b.length} attached images are the weather charts of this flight's briefing package, in this order: ${b.map((c) => "OFP p." + c.page).join(", ")}. They typically include WAFC SIGWX charts (several validity times, e.g. FL250-630), wind/temperature charts (sometimes with turbulence shading), a vertical cross-section along the route, and a route/overview chart.
 
 ${rb}
 
@@ -1332,11 +1366,7 @@ TASK
 3. End with "Operational significance": 3-5 bullets (ride, seat-belt timing, FL choices, deviations, fuel impact).
 
 FORMAT: English Markdown. First a table | Segment / area | Hazard | Levels | Approx time | Chart |, then short bullets. Read the symbols and labels carefully; if something is not legible write "not legible" \u2014 never guess values. If a chart shows nothing significant on the route, say so.${SHORT ? `
-LENGTH (strict): chart list as ONE line ("p.22 SIGWX 18Z FL250-630; \u2026"), table max 8 rows, max 3 bullets for jets/tropopause/cross-section, operational significance max 3 bullets. Under 300 words in total.` : ""}`,
-    { signal: sig, modelTier: "default", images: b.map((c) => c.blob) }
-  ).then((r) => r.text)));
-  trace(`carte meteo analizzate: ${ch.length} (OFP p.${ch.map((c) => c.page).join(", ")})`);
-  return { text: parts.join("\n\n") };
+LENGTH (strict): chart list as ONE line ("p.22 SIGWX 18Z FL250-630; \u2026"), table max 8 rows, max 3 bullets for jets/tropopause/cross-section, operational significance max 3 bullets. Under 300 words in total.` : ""}`;
 }
 function chartBlock(text2) {
   const d = document.createElement("div");
@@ -1518,7 +1548,12 @@ function renderPackage(p) {
   $("#fileinfo").textContent = `Briefing salvato \xB7 ${p.title} \xB7 preparato il ${p.built.slice(0, 16).replace("T", " ")}Z` + (((_c = p.lib) == null ? void 0 : _c.length) ? ` \xB7 manuali: ${p.lib.slice(0, 4).join(", ")}\u2026` : "");
 }
 async function openPackageFile(f) {
-  const p = JSON.parse(await f.text());
+  let p;
+  try {
+    p = JSON.parse(await f.text());
+  } catch (e) {
+    throw new Error("il file non \xE8 un JSON valido (forse non \xE8 stato scaricato del tutto da iCloud: aprilo prima in File e riprova)");
+  }
   renderPackage(p);
   await BRIEFDB.put(pkgName(p), p);
   listSaved();
@@ -1600,7 +1635,7 @@ function prettify(out) {
 async function finishBrief() {
   const out = $("#out");
   if (!out.querySelector("h2")) return;
-  prettify(out);
+  prettify(out.querySelector("#shortb") || out);
   linkIds(out);
   addSaveBar(out);
 }
@@ -1825,15 +1860,21 @@ Codes: ${codes.join(", ")}`,
 }
 async function onFile(f) {
   if (!f) return;
-  if (/\.json$/i.test(f.name) || /json/.test(f.type)) {
+  let head = "";
+  try {
+    head = new TextDecoder().decode(await f.slice(0, 64).arrayBuffer()).replace(/^\uFEFF/, "").trimStart();
+  } catch (e) {
+  }
+  if (head.startsWith("{") || /\.json$/i.test(f.name)) {
+    $("#fileinfo").textContent = "Apertura del briefing " + f.name + "\u2026";
     try {
       await openPackageFile(f);
     } catch (e) {
-      $("#fileinfo").innerHTML = `<span class="err">${esc(e.message || e)}</span>`;
+      $("#fileinfo").innerHTML = `<span class="err">Briefing non aperto (${esc(f.name)}): ${esc(e.message || e)}</span>`;
     }
     return;
   }
-  if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) {
+  if (!head.startsWith("%PDF") && !/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) {
     $("#fileinfo").innerHTML = `<span class="err">Il file deve essere un PDF dell'OFP o un briefing salvato (.json).</span>`;
     return;
   }
@@ -2046,7 +2087,7 @@ ${SHORT ? `LENGTH \u2014 SHORT VERSION (strict): the whole briefing must fit in 
 - Section 4: only items that are non-standard or require an action on this flight; max 2 bullets per country; skip countries with nothing special.
 - Section 8: max 6 rows (segment / hazard / levels / time / source).
 - Section 9: max 4 threats, one line threat + one line mitigation.
-` : ""}Rules: cite the source of every fact (e.g. "OFP p.3", "Network Report AIRAC 2611", "Lido RM \xA7 3.x", "OM-A \xA7 8.x"). If data is missing, say so. Use search_manuals and read_section (up to about 8 searches) to fill gaps: BEFORE writing "check Lido" for a country topic (CPDLC/datalink, contingency, RVSM, interception, communication failure), search the library for it (e.g. "Oman contingency", "India RVSM"; general interception procedures are in the Lido RM general part). Also look up OM-C chapters that the Network Report refers to. Write "check Lido" only if the search finds nothing. The briefing is a support only: the official OFP, Lido and the controlled manuals prevail. Do NOT write briefing questions: they are produced separately.
+` : ""}Rules: cite the source of every fact (e.g. "OFP p.3", "Network Report", "Lido RM \xA7 3.x", "OM-A \xA7 8.x"). If data is missing, say so. Use search_manuals and read_section (up to about 8 searches) to fill gaps: BEFORE writing "check Lido" for a country topic (CPDLC/datalink, contingency, RVSM, interception, communication failure), search the library for it (e.g. "Oman contingency", "India RVSM"; general interception procedures are in the Lido RM general part). Also look up OM-C chapters that the Network Report refers to. Write "check Lido" only if the search finds nothing. The briefing is a support only: the official OFP, Lido and the controlled manuals prevail. Do NOT write briefing questions: they are produced separately.
 
 ${window.NAT ? NAT.promptNote(OFP.text) : ""}
 
