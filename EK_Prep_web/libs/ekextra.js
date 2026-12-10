@@ -1,6 +1,7 @@
 /* EK Prep extras: area briefing, prayer times, airport briefing, offline study. Loaded after the main app script. */
 (function(){
 /* ---- area.html ---- */
+var st=document.createElement("style");st.textContent=".ugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}.ugrid>div{min-width:0}.ugrid>div:has(table th:nth-child(5)){grid-column:1/-1}table.uconv td,table.uconv th{text-align:center;padding:2px 5px;font-variant-numeric:tabular-nums}table.uconv td.uk{font-weight:700}";document.head.appendChild(st);
 /* EK Prep: area briefing pack — OM-C 12.3 area briefs, Lido RSI (part 2) and airport items (OM-C 12.2 table, Lido mentions, AOI) */
 (function(){
 "use strict";
@@ -43,9 +44,52 @@ async function pack(src){
       const ss=sents(x).filter(y=>re.test(y)).slice(0,2);if(ss.length)row.mentions.push({s,ss});}
     out.apts.push(row);}
   return out;}
-window.EKArea={pack,regOf,
+
+/* ---- Units & conversions per country (Lido CRAR "Units of Measurement" + Lido 1.7.7 tables) ---- */
+function countryOf(c){if(!c)return null;c=c.toUpperCase();let best=null,bl=0;for(const k of (KB.index.countries||[]))for(const p of k.prefixes||[])if(c.startsWith(p)&&p.length>bl){best=k;bl=p.length;}return best;}
+const RVR=[[300,"75"],[600,"175"],[700,"200"],[1000,"300"],[1200,"350"],[1400,"450"],[1600,"500"],[1800,"550"],[2000,"600"],[2400,"700–750"],[3000,"900"],[4000,"1200"],[5000,"1500"],[6000,"1900"]];
+const VIS=[["¼","400–500"],["½","550–800"],["⅝","900–1100"],["¾","1200–1300"],["⅞","1400"],["1","1500–1700"],["1¼","1900–2000"],["1½","2400"],["2","2800–3200"],["3","4400–4800"],["4","6000–6400"],["5","7600–8000"],["6+","9200+"]];
+const CNE=[[600,"2000"],[1200,"3900"],[1800,"5900"],[2400,"7900"],[3000,"9800"],[3600,"11800"],[4200,"13800"],[4800,"15700"],[5400,"17700"],[6000,"19700"],[6600,"21700"],[7200,"23600"],[7800,"25600"],[8400,"27600"],[9200,"FL301"],[9800,"FL321"],[10400,"FL341"],[11000,"FL361"],[11600,"FL381"],[12200,"FL401"],[13100,"FL431"]];
+const CNO=[[900,"3000"],[1500,"4900"],[2100,"6900"],[2700,"8900"],[3300,"10800"],[3900,"12800"],[4500,"14800"],[5100,"16700"],[5700,"18700"],[6300,"20700"],[6900,"22600"],[7500,"24600"],[8100,"26600"],[8900,"FL291"],[9500,"FL311"],[10100,"FL331"],[10700,"FL351"],[11300,"FL371"],[11900,"FL391"],[12500,"FL411"],[13700,"FL451"]];
+async function unitsInfo(codes){const out=[],seen=new Set();
+  for(const a of codes.filter(Boolean)){const k=countryOf(a);if(!k||seen.has(k.name))continue;seen.add(k.name);
+    const sec=KB.index.sections.find(s=>s.i.startsWith(k.root+".")&&/Units of Measurement\s*$/i.test(s.t));const x=sec?await tx(sec.i):"";
+    const f={inhg:/inch|inHG/i.test(x),mmhg:/mmHG|\bmm\b|millimet/i.test(x),ft:/\bRVR\b[^\n]*\|\s*[^|\n]*\bft\b/i.test(x)||/VIS[^\n]*RVR[^\n]*\bSM\b/i.test(x),
+      sm:/\bSM\b|statute/i.test(x),alt_m:/(ALT|Altitude|ELEV|HGT|heights)[^\n|]*\|\s*m\b/i.test(x)||/heights?\s*\|\s*m\b/i.test(x),
+      ms:/m\/s/.test(x),kmh:/km\/h/.test(x),degF:/°F/.test(x),lbs:/\blbs\b/i.test(x),
+      china:/^(Z[BGHJLPSUWY])/.test(a.toUpperCase())};
+    if(f.sm)f.ft=f.ft||/RVR[^\n]*\|\s*ft/i.test(x);
+    out.push({code:a,name:k.name,sec,x,f,any:Object.entries(f).some(([n,v])=>v&&n!=="lbs")});}
+  return out;}
+function uHtml(u,e,lk){const f=u.f;let h=`<h3>${e(u.name)} (${e(u.code)})</h3>`;
+  h+=`<p class="note">${u.sec?lk(u.sec):"Lido CRAR: no units table found"}${u.sec?" — "+e(u.x.replace(/^[^\n]*\n/,"").replace(/\|/g," ").replace(/-{3,}/g,"").replace(/\s+/g," ").trim().slice(0,260)):""}</p>`;
+  if(!u.any)return h+`<p class="note">ICAO SI units: metres, hPa. No conversion needed.</p>`;
+  const T=(hd,rows)=>`<div class="tbl"><table class="uconv"><thead><tr>${hd.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${i===0?' class="uk"':""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const parts=[];
+  if(f.ft||f.sm)parts.push(`<b>RVR ft → m</b> (Lido 1.7.7.1.3)`+T(["RVR ft","m"],RVR.map(r=>[r[0],r[1]])));
+  if(f.sm)parts.push(`<b>Visibility SM → m</b> (Lido 1.7.7.1.3)`+T(["SM","m"],VIS));
+  if(f.inhg){const rows=[];for(let b=29.0;b<=30.51;b+=0.5){const r=[b.toFixed(2)];for(let d=0;d<10;d++)r.push(Math.round((b+d*0.05)*33.8638));rows.push(r);}
+    parts.push(`<b>QNH inHg → hPa</b> (Lido 1.7.7.9; 1 inHg = 33.86 hPa)`+T(["inHg","+.00","+.05","+.10","+.15","+.20","+.25","+.30","+.35","+.40","+.45"],rows));}
+  if(f.mmhg){const rows=[];for(let b=720;b<=780;b+=10){const r=[b];for(let d=0;d<10;d++)r.push(Math.round((b+d)*1.33322));rows.push(r);}
+    parts.push(`<b>QNH/QFE mmHg → hPa</b> (Lido 1.7.7.8; 1 mmHg = 1.333 hPa)`+T(["mmHg","+0","+1","+2","+3","+4","+5","+6","+7","+8","+9"],rows));}
+  if(f.china){const n=Math.max(CNE.length,CNO.length),rows=[];for(let i=0;i<n;i++){const a=CNO[i]||["",""],b=CNE[i]||["",""];rows.push([a[0]?a[0]+" m":"",a[1],b[0]?b[0]+" m":"",b[1]]);}
+    parts.push(`<b>China metric levels → fly in feet</b> (Lido 3.36.7.1: clearance in metres, fly the feet in the table; RVSM 8900–12500 m)`+T(["000–179° m","ft / FL","180–359° m","ft / FL"],rows));}
+  else if(f.alt_m){const rows=[300,600,900,1200,1500,1800,2100,2400,3000,3600,4200,4800,6000].map(m=>[m,Math.round(m/0.3048)]);parts.push(`<b>Altitude m → ft</b>`+T(["m","ft"],rows));}
+  if(f.ms||f.kmh){const rows=[5,10,15,20,25].map(v=>[v,Math.round(v*1.94384),Math.round(v*3.6)]);parts.push(`<b>Wind m/s → kt · km/h</b>`+T(["m/s","kt","km/h"],rows));}
+  if(f.degF){const rows=[23,32,41,50,59,68,77,86,95,104,113].map(F=>[F,Math.round((F-32)*5/9)]);parts.push(`<b>Temperature °F → °C</b>`+T(["°F","°C"],rows));}
+  if(f.lbs)parts.push(`<p class="note">Weights may be in lbs: 1 kg = 2.2046 lb · 1 lb = 0.4536 kg.</p>`);
+  return h+`<div class="ugrid">${parts.map(p=>`<div>${p}</div>`).join("")}</div><p class="note">The metric values are the Lido equivalent values. Visibility (SM) is not RVR: convert met visibility to CMV per OM-A. Applicable minima: Lido chart, OM-A, CCI.</p>`;}
+function uText(u){const f=u.f;let t=`UNITS ${u.name} (${u.code}): `+u.x.replace(/^[^\n]*\n/,"").replace(/\|/g," ").replace(/-{3,}/g,"").replace(/\s+/g," ").trim().slice(0,300)+".";
+  if(f.ft||f.sm)t+=" RVR ft→m (Lido): "+RVR.map(r=>r[0]+"="+r[1]).join(", ")+".";
+  if(f.sm)t+=" VIS SM→m: "+VIS.map(r=>r[0]+"="+r[1]).join(", ")+".";
+  if(f.inhg)t+=" QNH inHg→hPa: 29.50=999, 29.70=1006, 29.92=1013, 30.00=1016, 30.10=1019, 30.20=1023, 30.30=1026.";
+  if(f.mmhg)t+=" mmHg→hPa: 740=987, 750=1000, 760=1013, 770=1027.";
+  if(f.china)t+=" China: clearance in metres, fly the feet in the Lido table (e.g. 8900m=FL291, 9800m=FL321, 10700m=FL351, 11600m=FL381, 12500m=FL411).";
+  return t+" INCLUDE A UNIT CONVERSION TABLE FOR THIS COUNTRY IN THE BRIEFING.";}
+window.EKArea={pack,regOf,unitsInfo,
   async excerpts(budget){const p=await pack();if(!p)return [];const L=[];let used=0;
     const push=(s,t)=>{if(!t||used>budget)return;t=t.slice(0,Math.min(3500,budget-used));used+=t.length+120;L.push({s,t});};
+    try{for(const u of await unitsInfo([p.dest,p.dep,...p.alt]))if(u.any&&u.sec)push(u.sec,uText(u));}catch(_){}
     for(const a of p.apts)if(a.tblId)push(KB.index.sections.find(z=>z.i===a.tblId),`AERODROME ${a.code}: A350 classification ${a.cls||"?"}, region ${a.region||"?"}, airfield category ${a.cat||"?"}. ${a.remark}`);
     for(const r of p.regions){for(const o of r.omc.slice(0,8))push(o.s,o.x);for(const o of r.rsi.slice(0,6))push(o.s,o.ks.length?o.ks.slice(0,12).join(" "):o.x);}
     for(const a of p.apts.slice(0,1).concat(p.apts.filter(x=>x.code===p.dep))){for(const k of ["cci","aoi"]){const id="apt:"+a.code+"."+k;if(KB.byId.has(id)){const t=(await tx(id)).replace(/\s+\n/g,"\n");push(KB.byId.get(id),t.slice(0,k==="cci"?3000:3500));}}}
@@ -54,6 +98,7 @@ window.EKArea={pack,regOf,
   async html(){const p=await pack();if(!p)return "";const e=s=>typeof esc==="function"?esc(s):String(s);const lk=s=>`<button class="idlink" data-open="${e(s.i)}">${e(s.t.replace(/^[\d.~]+\s*/,"").slice(0,48))}</button>`;
     let h=`<h2>3b. Area briefing (OM-C 12.3 · Lido RSI · AOI)</h2><p class="note">Rules of the areas of this flight, picked by rule from OM-C chapter 12.3 and the Lido Regional Supplementary Information; the full text is behind each link. Airport pages (Emirates CCI, Lido AOI, chart notes) are in the Aeroporto tab, offline.</p>`;
     if(p.apts.length)h+=`<div class="tbl"><table><thead><tr><th>Airport</th><th>A350 class</th><th>Region</th><th>Category</th><th>Remarks / Lido</th></tr></thead><tbody>`+p.apts.map(a=>`<tr><td><b>${e(a.code)}</b>${a===p.apts[0]?" (DEST)":a.code===p.dep?" (DEP)":""}</td><td>${e(a.cls||"—")}</td><td>${e(a.region||"—")}</td><td>${e(a.cat||"—")}</td><td>${e(a.remark||"")}${a.mentions.map(m=>" · "+lk(m.s)).join("")}${KB.byId.has("apt:"+a.code+".aoi")||KB.byId.has("apt:"+a.code+".cci")?` · <button class="idlink" data-aptopen="${e(a.code)}">AOI/CCI ${e(a.code)}</button>`:""}</td></tr>`).join("")+`</tbody></table></div>`;
+    try{const us=await unitsInfo([p.dest,p.dep,...p.alt]);const nonSI=us.filter(u=>u.any);if(nonSI.length)h+=`<h2>3c. Units &amp; conversions</h2><p class="note">For the countries of this flight that do not use ICAO SI units (Lido CRAR "Units of Measurement").</p>`+nonSI.map(u=>uHtml(u,e,lk)).join("")+(us.length>nonSI.length?`<p class="note">SI units (no conversion): ${us.filter(u=>!u.any).map(u=>e(u.name)).join(", ")}.</p>`:"");}catch(_){}
     for(const r of p.regions){const ks=[],seenK=new Set();r.omc.forEach(o=>o.ks.slice(0,3).forEach(y=>{if(ks.length<10&&!seenK.has(y)){seenK.add(y);ks.push({y,s:o.s});}}));
       h+=`<h3>${e(r.name)}</h3><p class="note">OM-C ${e(r.omcRoot)}: ${r.omc.slice(0,8).map(o=>lk(o.s)).join(" · ")}</p>`+(ks.length?`<ul>${ks.map(k=>`<li>${e(k.y)} <span class="note">(${e(k.s.t.split(" ")[0])})</span></li>`).join("")}</ul>`:"")+
       (r.rsi.length?`<p class="note">Lido RSI ${e(r.rsiRoot)}: ${r.rsi.slice(0,8).map(o=>lk(o.s)).join(" · ")}</p>`:"");}
