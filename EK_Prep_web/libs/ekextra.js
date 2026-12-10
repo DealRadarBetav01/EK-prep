@@ -1,9 +1,6 @@
-/* EK Prep extras: area briefing pack + prayer times in flight. Loaded after the main app script. */
+/* EK Prep extras: area briefing, prayer times, airport briefing, offline study. Loaded after the main app script. */
 (function(){
-var st=document.createElement("style");st.textContent="\n#prayBanner{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:10px;align-items:center;flex-wrap:wrap;\n  background:var(--accent);color:var(--accent-ink);padding:10px 14px;border-radius:10px;margin:8px 0;font:600 1rem var(--f-body)}\n#prayBanner button{font:600 .9rem var(--f-body);border:0;border-radius:8px;padding:6px 12px;background:var(--sheet);color:var(--ink);cursor:pointer}\n.pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}\n.pr-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--sheet);min-width:0}\n.pr-card h4{margin:0 0 6px;font:600 .8rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}\n.pr-big{font:700 2rem var(--f-display);letter-spacing:.02em;color:var(--ink);line-height:1.1}\n.pr-sub{color:var(--muted);font-size:.9rem;margin-top:4px}\n.pr-dial{display:flex;gap:14px;align-items:center}\n.pr-dial svg{flex:0 0 auto}\n.pr-tbl{overflow-x:auto}\n.pr-tbl table{border-collapse:collapse;width:100%;font-size:.92rem}\n.pr-tbl th,.pr-tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}\n.pr-tbl th{font:600 .75rem var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}\n.pr-tbl tr.now td{background:var(--chip);font-weight:600}\n.pr-tbl td.inflt{color:var(--cyan);font-weight:600}\n.pr-set{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}\n.pr-set label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted)}\n.pr-set select,.pr-set input{font:1rem var(--f-body);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}\n.pr-how{line-height:1.5;max-width:70ch}\n.pr-how li{margin:3px 0}\n";document.head.appendChild(st);
-var d=document.createElement("div");d.innerHTML="<div id=\"prayBanner\" hidden><span id=\"prayBannerTxt\"></span><button id=\"prayBannerOk\" type=\"button\">OK</button><button id=\"prayBannerGo\" type=\"button\">Apri</button></div>\n\n<section class=\"sheet\" id=\"pane-pray\" hidden>\n  <h2 style=\"font-family:var(--f-display);letter-spacing:.04em;margin:.2em 0\">Preghiera in volo</h2>\n  <p class=\"note\" style=\"margin-top:0\">Orari calcolati per la posizione dell'aereo: GPS dell'iPad se disponibile, altrimenti la posizione stimata lungo la rotta dell'OFP caricato. A quota l'orizzonte si abbassa, quindi alba e tramonto arrivano prima o dopo rispetto al suolo; il calcolo ne tiene conto. \u00c8 un ausilio: in caso di dubbio chiedi al tuo riferimento religioso.</p>\n\n  <div class=\"pr-set\">\n    <label>Metodo<select id=\"prMethod\">\n      <option value=\"uq\">Umm al-Qura (Fajr 18,5\u00b0, Isha +90 min)</option>\n      <option value=\"uae\">UAE Awqaf (18,2\u00b0 / 18,2\u00b0)</option>\n      <option value=\"mwl\">Muslim World League (18\u00b0 / 17\u00b0)</option>\n      <option value=\"egy\">Egitto (19,5\u00b0 / 17,5\u00b0)</option>\n      <option value=\"isna\">ISNA (15\u00b0 / 15\u00b0)</option>\n    </select></label>\n    <label>Asr<select id=\"prAsr\"><option value=\"1\">Standard (Shafi'i, Maliki, Hanbali)</option><option value=\"2\">Hanafi</option></select></label>\n    <label>Posizione<select id=\"prSrc\"><option value=\"auto\">Automatica (GPS, poi OFP)</option><option value=\"ofp\">Solo rotta OFP</option><option value=\"gps\">Solo GPS</option></select></label>\n    <label>Decollo effettivo (UTC)<input id=\"prTO\" type=\"text\" inputmode=\"numeric\" placeholder=\"hh:mm\" style=\"width:6em\"></label>\n    <label>Preavviso (min)<input id=\"prLead\" type=\"number\" min=\"0\" max=\"60\" value=\"10\" style=\"width:5em\"></label>\n  </div>\n  <div style=\"display:flex;flex-wrap:wrap;gap:8px;margin:12px 0\">\n    <button class=\"btn\" id=\"prAlert\" type=\"button\">Attiva allerta</button>\n    <button class=\"btn\" id=\"prIcs\" type=\"button\">Calendario con allarmi (.ics)</button>\n    <button class=\"btn\" id=\"prGps\" type=\"button\">Usa GPS</button>\n  </div>\n  <p class=\"note\" id=\"prStatus\"></p>\n\n  <div class=\"pr-grid\">\n    <div class=\"pr-card\"><h4>Prossima preghiera</h4><div class=\"pr-big\" id=\"prNext\">\u2014</div><div class=\"pr-sub\" id=\"prNextSub\"></div></div>\n    <div class=\"pr-card\"><h4>Qibla</h4><div class=\"pr-dial\"><svg id=\"prDial\" width=\"120\" height=\"120\" viewBox=\"-60 -60 120 120\" aria-label=\"Direzione della qibla rispetto all'aereo\"></svg><div><div class=\"pr-big\" id=\"prQib\">\u2014</div><div class=\"pr-sub\" id=\"prQibSub\"></div></div></div></div>\n    <div class=\"pr-card\"><h4>Posizione</h4><div class=\"pr-big\" id=\"prPos\" style=\"font-size:1.4rem\">\u2014</div><div class=\"pr-sub\" id=\"prPosSub\"></div></div>\n  </div>\n\n  <h3 style=\"font-family:var(--f-display);letter-spacing:.04em\">Orari per questo volo</h3>\n  <div class=\"pr-tbl\" id=\"prTable\"><p class=\"note\">Carica un OFP nella scheda Briefing per vedere le preghiere lungo la rotta.</p></div>\n\n  <h3 style=\"font-family:var(--f-display);letter-spacing:.04em\">Come pregare a bordo</h3>\n  <ul class=\"pr-how\">\n    <li><b>Direzione:</b> la freccia indica la qibla rispetto al muso dell'aereo (ore 12 = avanti). Orientati all'inizio se puoi; se non \u00e8 possibile, la maggioranza dei giuristi ammette la direzione possibile.</li>\n    <li><b>Posizione:</b> in piedi se lo spazio lo permette (galley, crew rest); altrimenti seduto, con inchino e prosternazione accennati col capo, pi\u00f9 bassa la prosternazione.</li>\n    <li><b>Abluzione:</b> wudu' in lavatory con poca acqua; se l'acqua non si pu\u00f2 usare, tayammum.</li>\n    <li><b>Viaggiatore:</b> la maggioranza ammette qasr (Dhuhr, Asr e Isha a 2 rak'a) e jam' (Dhuhr con Asr, Maghrib con Isha), nell'orario di una delle due.</li>\n    <li><b>In servizio:</b> pianifica la preghiera nel tuo turno di riposo o nei momenti tranquilli di crociera, mai durante fasi critiche, punti di ingresso oceanico o con un solo pilota ai comandi senza briefing.</li>\n  </ul>\n</section>";while(d.firstChild)document.body.appendChild(d.firstChild);
-})();
-
+/* ---- area.html ---- */
 /* EK Prep: area briefing pack — OM-C 12.3 area briefs, Lido RSI (part 2) and airport items (OM-C 12.2 table, Lido mentions, AOI) */
 (function(){
 "use strict";
@@ -51,18 +48,20 @@ window.EKArea={pack,regOf,
     const push=(s,t)=>{if(!t||used>budget)return;t=t.slice(0,Math.min(3500,budget-used));used+=t.length+120;L.push({s,t});};
     for(const a of p.apts)if(a.tblId)push(KB.index.sections.find(z=>z.i===a.tblId),`AERODROME ${a.code}: A350 classification ${a.cls||"?"}, region ${a.region||"?"}, airfield category ${a.cat||"?"}. ${a.remark}`);
     for(const r of p.regions){for(const o of r.omc.slice(0,8))push(o.s,o.x);for(const o of r.rsi.slice(0,6))push(o.s,o.ks.length?o.ks.slice(0,12).join(" "):o.x);}
+    for(const a of p.apts.slice(0,1).concat(p.apts.filter(x=>x.code===p.dep))){for(const k of ["cci","aoi"]){const id="apt:"+a.code+"."+k;if(KB.byId.has(id)){const t=(await tx(id)).replace(/\s+\n/g,"\n");push(KB.byId.get(id),t.slice(0,k==="cci"?3000:3500));}}}
     for(const a of p.apts)for(const mm of a.mentions)push(mm.s,mm.ss.join(" "));
     return L;},
   async html(){const p=await pack();if(!p)return "";const e=s=>typeof esc==="function"?esc(s):String(s);const lk=s=>`<button class="idlink" data-open="${e(s.i)}">${e(s.t.replace(/^[\d.~]+\s*/,"").slice(0,48))}</button>`;
-    let h=`<h2>3b. Area briefing (OM-C 12.3 · Lido RSI · AOI)</h2><p class="note">Rules of the areas of this flight, picked by rule from OM-C chapter 12.3 and the Lido Regional Supplementary Information; the full text is behind each link. The Lido AOI pages of the airports are not in the library: check them in Lido mPilot.</p>`;
-    if(p.apts.length)h+=`<div class="tbl"><table><thead><tr><th>Airport</th><th>A350 class</th><th>Region</th><th>Category</th><th>Remarks / Lido</th></tr></thead><tbody>`+p.apts.map(a=>`<tr><td><b>${e(a.code)}</b>${a===p.apts[0]?" (DEST)":a.code===p.dep?" (DEP)":""}</td><td>${e(a.cls||"—")}</td><td>${e(a.region||"—")}</td><td>${e(a.cat||"—")}</td><td>${e(a.remark||"")}${a.mentions.map(m=>" · "+lk(m.s)).join("")} · AOI: mPilot</td></tr>`).join("")+`</tbody></table></div>`;
+    let h=`<h2>3b. Area briefing (OM-C 12.3 · Lido RSI · AOI)</h2><p class="note">Rules of the areas of this flight, picked by rule from OM-C chapter 12.3 and the Lido Regional Supplementary Information; the full text is behind each link. Airport pages (Emirates CCI, Lido AOI, chart notes) are in the Aeroporto tab, offline.</p>`;
+    if(p.apts.length)h+=`<div class="tbl"><table><thead><tr><th>Airport</th><th>A350 class</th><th>Region</th><th>Category</th><th>Remarks / Lido</th></tr></thead><tbody>`+p.apts.map(a=>`<tr><td><b>${e(a.code)}</b>${a===p.apts[0]?" (DEST)":a.code===p.dep?" (DEP)":""}</td><td>${e(a.cls||"—")}</td><td>${e(a.region||"—")}</td><td>${e(a.cat||"—")}</td><td>${e(a.remark||"")}${a.mentions.map(m=>" · "+lk(m.s)).join("")}${KB.byId.has("apt:"+a.code+".aoi")||KB.byId.has("apt:"+a.code+".cci")?` · <button class="idlink" data-aptopen="${e(a.code)}">AOI/CCI ${e(a.code)}</button>`:""}</td></tr>`).join("")+`</tbody></table></div>`;
     for(const r of p.regions){const ks=[],seenK=new Set();r.omc.forEach(o=>o.ks.slice(0,3).forEach(y=>{if(ks.length<10&&!seenK.has(y)){seenK.add(y);ks.push({y,s:o.s});}}));
       h+=`<h3>${e(r.name)}</h3><p class="note">OM-C ${e(r.omcRoot)}: ${r.omc.slice(0,8).map(o=>lk(o.s)).join(" · ")}</p>`+(ks.length?`<ul>${ks.map(k=>`<li>${e(k.y)} <span class="note">(${e(k.s.t.split(" ")[0])})</span></li>`).join("")}</ul>`:"")+
       (r.rsi.length?`<p class="note">Lido RSI ${e(r.rsiRoot)}: ${r.rsi.slice(0,8).map(o=>lk(o.s)).join(" · ")}</p>`:"");}
     return h;}};
 })();
-
-
+/* ---- module.html ---- */
+var st=document.createElement("style");st.textContent="\n#prayBanner{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:10px;align-items:center;flex-wrap:wrap;\n  background:var(--accent);color:var(--accent-ink);padding:10px 14px;border-radius:10px;margin:8px 0;font:600 1rem var(--f-body)}\n#prayBanner button{font:600 .9rem var(--f-body);border:0;border-radius:8px;padding:6px 12px;background:var(--sheet);color:var(--ink);cursor:pointer}\n.pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}\n.pr-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--sheet);min-width:0}\n.pr-card h4{margin:0 0 6px;font:600 .8rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}\n.pr-big{font:700 2rem var(--f-display);letter-spacing:.02em;color:var(--ink);line-height:1.1}\n.pr-sub{color:var(--muted);font-size:.9rem;margin-top:4px}\n.pr-dial{display:flex;gap:14px;align-items:center}\n.pr-dial svg{flex:0 0 auto}\n.pr-tbl{overflow-x:auto}\n.pr-tbl table{border-collapse:collapse;width:100%;font-size:.92rem}\n.pr-tbl th,.pr-tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}\n.pr-tbl th{font:600 .75rem var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}\n.pr-tbl tr.now td{background:var(--chip);font-weight:600}\n.pr-tbl td.inflt{color:var(--cyan);font-weight:600}\n.pr-set{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}\n.pr-set label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted)}\n.pr-set select,.pr-set input{font:1rem var(--f-body);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}\n.pr-how{line-height:1.5;max-width:70ch}\n.pr-how li{margin:3px 0}\n";document.head.appendChild(st);
+var d=document.createElement("div");d.innerHTML="<div id=\"prayBanner\" hidden><span id=\"prayBannerTxt\"></span><button id=\"prayBannerOk\" type=\"button\">OK</button><button id=\"prayBannerGo\" type=\"button\">Apri</button></div>\n\n<section class=\"sheet\" id=\"pane-pray\" hidden>\n  <h2 style=\"font-family:var(--f-display);letter-spacing:.04em;margin:.2em 0\">Preghiera in volo</h2>\n  <p class=\"note\" style=\"margin-top:0\">Orari calcolati per la posizione dell'aereo: GPS dell'iPad se disponibile, altrimenti la posizione stimata lungo la rotta dell'OFP caricato. A quota l'orizzonte si abbassa, quindi alba e tramonto arrivano prima o dopo rispetto al suolo; il calcolo ne tiene conto. \u00c8 un ausilio: in caso di dubbio chiedi al tuo riferimento religioso.</p>\n\n  <div class=\"pr-set\">\n    <label>Metodo<select id=\"prMethod\">\n      <option value=\"uq\">Umm al-Qura (Fajr 18,5\u00b0, Isha +90 min)</option>\n      <option value=\"uae\">UAE Awqaf (18,2\u00b0 / 18,2\u00b0)</option>\n      <option value=\"mwl\">Muslim World League (18\u00b0 / 17\u00b0)</option>\n      <option value=\"egy\">Egitto (19,5\u00b0 / 17,5\u00b0)</option>\n      <option value=\"isna\">ISNA (15\u00b0 / 15\u00b0)</option>\n    </select></label>\n    <label>Asr<select id=\"prAsr\"><option value=\"1\">Standard (Shafi'i, Maliki, Hanbali)</option><option value=\"2\">Hanafi</option></select></label>\n    <label>Posizione<select id=\"prSrc\"><option value=\"auto\">Automatica (GPS, poi OFP)</option><option value=\"ofp\">Solo rotta OFP</option><option value=\"gps\">Solo GPS</option></select></label>\n    <label>Decollo effettivo (UTC)<input id=\"prTO\" type=\"text\" inputmode=\"numeric\" placeholder=\"hh:mm\" style=\"width:6em\"></label>\n    <label>Preavviso (min)<input id=\"prLead\" type=\"number\" min=\"0\" max=\"60\" value=\"10\" style=\"width:5em\"></label>\n  </div>\n  <div style=\"display:flex;flex-wrap:wrap;gap:8px;margin:12px 0\">\n    <button class=\"btn\" id=\"prAlert\" type=\"button\">Attiva allerta</button>\n    <button class=\"btn\" id=\"prIcs\" type=\"button\">Calendario con allarmi (.ics)</button>\n    <button class=\"btn\" id=\"prGps\" type=\"button\">Usa GPS</button>\n  </div>\n  <p class=\"note\" id=\"prStatus\"></p>\n\n  <div class=\"pr-grid\">\n    <div class=\"pr-card\"><h4>Prossima preghiera</h4><div class=\"pr-big\" id=\"prNext\">\u2014</div><div class=\"pr-sub\" id=\"prNextSub\"></div></div>\n    <div class=\"pr-card\"><h4>Qibla</h4><div class=\"pr-dial\"><svg id=\"prDial\" width=\"120\" height=\"120\" viewBox=\"-60 -60 120 120\" aria-label=\"Direzione della qibla rispetto all'aereo\"></svg><div><div class=\"pr-big\" id=\"prQib\">\u2014</div><div class=\"pr-sub\" id=\"prQibSub\"></div></div></div></div>\n    <div class=\"pr-card\"><h4>Posizione</h4><div class=\"pr-big\" id=\"prPos\" style=\"font-size:1.4rem\">\u2014</div><div class=\"pr-sub\" id=\"prPosSub\"></div></div>\n  </div>\n\n  <h3 style=\"font-family:var(--f-display);letter-spacing:.04em\">Orari per questo volo</h3>\n  <div class=\"pr-tbl\" id=\"prTable\"><p class=\"note\">Carica un OFP nella scheda Briefing per vedere le preghiere lungo la rotta.</p></div>\n\n  <h3 style=\"font-family:var(--f-display);letter-spacing:.04em\">Come pregare a bordo</h3>\n  <ul class=\"pr-how\">\n    <li><b>Direzione:</b> la freccia indica la qibla rispetto al muso dell'aereo (ore 12 = avanti). Orientati all'inizio se puoi; se non \u00e8 possibile, la maggioranza dei giuristi ammette la direzione possibile.</li>\n    <li><b>Posizione:</b> in piedi se lo spazio lo permette (galley, crew rest); altrimenti seduto, con inchino e prosternazione accennati col capo, pi\u00f9 bassa la prosternazione.</li>\n    <li><b>Abluzione:</b> wudu' in lavatory con poca acqua; se l'acqua non si pu\u00f2 usare, tayammum.</li>\n    <li><b>Viaggiatore:</b> la maggioranza ammette qasr (Dhuhr, Asr e Isha a 2 rak'a) e jam' (Dhuhr con Asr, Maghrib con Isha), nell'orario di una delle due.</li>\n    <li><b>In servizio:</b> pianifica la preghiera nel tuo turno di riposo o nei momenti tranquilli di crociera, mai durante fasi critiche, punti di ingresso oceanico o con un solo pilota ai comandi senza briefing.</li>\n  </ul>\n</section>";while(d.firstChild)document.body.appendChild(d.firstChild);
 (function(){
 "use strict";
 const D=Math.PI/180, KAABA={lat:21.4225,lon:39.8262};
@@ -234,4 +233,251 @@ function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$
 window.EKPray={events,sunPos,brg,flight,refresh,KAABA};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
+/* ---- airport.html ---- */
+var st=document.createElement("style");st.textContent="\n.ap-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}\n.ap-bar .inp{max-width:11rem;text-transform:uppercase;font-family:var(--f-mono)}\n.ap-chips{display:flex;flex-wrap:wrap;gap:6px}\n.ap-chips button{font:600 .85rem var(--f-mono);border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer}\n.ap-chips button small{font:500 .7rem var(--f-body);color:var(--muted);margin-left:4px}\n.ap-head{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:4px 0 8px}\n.ap-head h2{margin:0;font:700 1.7rem var(--f-display);letter-spacing:.02em}\n.ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0}\n.ap-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--sheet);min-width:0}\n.ap-card h3{margin:0 0 8px;font:600 .8rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}\n.ap-card ul{margin:0;padding-left:1.1em}.ap-card li{margin:.25em 0}\n.ap-flag{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:8px;margin:5px 0;background:var(--chip);font-size:.95rem}\n.ap-flag b.k{flex:0 0 auto;font:700 .72rem var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:5px;color:#fff}\n.ap-flag.no b.k{background:var(--bad)}.ap-flag.yes b.k{background:var(--warn)}.ap-flag.ok b.k{background:var(--ok)}.ap-flag.info b.k{background:var(--cyan)}\n.ap-freq{font-family:var(--f-mono);font-size:.9rem}\n.ap-src{font-size:.8rem;color:var(--muted)}\n.ap-raw details{border-top:1px solid var(--line);padding:6px 0}.ap-raw summary{cursor:pointer;font-weight:600}\n.ap-raw pre{white-space:pre-wrap;font:.85rem/1.4 var(--f-mono);background:var(--code-bg);padding:10px;border-radius:8px;max-height:60vh;overflow:auto}\n.ap-lvo{overflow-x:auto}\n";document.head.appendChild(st);
+var d=document.createElement("div");d.innerHTML="<section class=\"sheet\" id=\"pane-apt\" hidden>\n  <p class=\"note\">Briefing dell'aeroporto offline, dalle pagine Lido (CCI Emirates, AOI, note delle carte AGC/APC) nella biblioteca, pi\u00f9 OM-C 12.2 e le regole del paese. Le restrizioni con apertura alare sono gi\u00e0 confrontate con l'A350 (64,75 m, codice ICAO E). Fanno fede Lido mPilot, NOTAM e ATIS.</p>\n  <div class=\"ap-bar\">\n    <input class=\"inp\" id=\"apQ\" maxlength=\"4\" placeholder=\"ICAO es. KMCO\" aria-label=\"Codice ICAO\">\n    <button class=\"btn primary\" id=\"apGo\">Briefing</button>\n    <div class=\"ap-chips\" id=\"apChips\"></div>\n  </div>\n  <p class=\"note\" id=\"apMsg\"></p>\n  <div id=\"apOut\"></div>\n</section>";while(d.firstChild)document.body.appendChild(d.firstChild);
+(function(){
+"use strict";
+const $a=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const A350={span:64.75,spanFt:212,tail:17.1,code:"E",adg:"V",mtow:283000};
+const ready=()=>typeof KB!=="undefined"&&KB.ready&&KB.byId;
+async function T(id){try{return ready()&&KB.byId.has(id)?(await text(id))||"":"";}catch(e){return "";}}
+const LS={get(k,d){try{const v=localStorage.getItem("ekapt."+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("ekapt."+k,JSON.stringify(v));}catch(e){}}};
 
+/* ---------- A350 applicability of a restriction ---------- */
+function toM(n,u){n=parseFloat(n);return /ft|feet/i.test(u)?n*0.3048:n;}
+function judge(s){
+  const t=s.replace(/\s+/g," ");
+  if(/wing ?span/i.test(t)){
+    const m=t.match(/(\d+(?:\.\d+)?)\s*(m|ft)\b/i);if(!m)return null;const x=toM(m[1],m[2]);
+    const ceil=/(max(?:imum)?|below|up to|less than|not exceeding|smaller than|limited to|<)\s*(?:wing ?span\s*)?(?:of\s*)?(?:below\s*)?\d|max(?:imum)? wing ?span|wing ?span (?:below|up to|less than|not exceeding)/i.test(t)&&!/(above|exceeding|greater than|more than|at or above|over|>)\s*\d/i.test(t.replace(/max(?:imum)? wing ?span below/i,""));
+    const floor=/(above|exceeding|greater than|more than|at or above|over|equal to or greater|≥|>)\s*(?:\d|wing)/i.test(t);
+    if(ceil&&!floor)return A350.span>=x?{v:"no",w:`Vietato all'A350: limite ${x.toFixed(1)} m, A350 ${A350.span} m`}:{v:"ok",w:"A350 entro il limite"};
+    if(floor){const inc=/at or above|equal to or greater|≥/i.test(t);const ap=inc?A350.span>=x:A350.span>x;
+      return ap?{v:"yes",w:`Si applica all'A350 (${A350.span} m oltre ${x.toFixed(1)} m)`}:{v:"ok",w:`Non si applica all'A350 (${A350.span} m, soglia ${x.toFixed(1)} m)`};}
+    return {v:"info",w:"Restrizione di apertura alare: verifica"};}
+  if(/\bcode\s*(?:letter\s*)?([A-F])\b|\bADG\s*(I{1,3}|IV|V|VI)\b|\bgroup\s*(IV|V|VI)\b/i.test(t)){
+    const cm=t.match(/\bcode\s*(?:letter\s*)?([A-F](?:\s*(?:\/|,|and|or)\s*[A-F]\b)*)/i);const c=cm?cm[1].toUpperCase().match(/[A-F]/g).sort().pop():undefined;const g=(t.match(/\b(?:ADG|group)\s*(I{1,3}|IV|VI|V)\b/i)||[])[1];
+    const lim=/(max|up to|limited to|restricted to|only|or (?:smaller|less|below)|\bAVBL up)/i.test(t);
+    if(c){const ord="ABCDEF".indexOf(c.toUpperCase());if(lim&&ord<4)return {v:"no",w:`Limitato al codice ${c.toUpperCase()}: l'A350 è codice E`};
+      if(ord===4)return {v:"yes",w:"Riguarda il codice E (A350)"};if(ord===5)return {v:"ok",w:"Riguarda il codice F (A380), non l'A350"};}
+    if(g){const ord=["I","II","III","IV","V","VI"].indexOf(g.toUpperCase());if(lim&&ord<4)return {v:"no",w:`Limitato all'ADG ${g}: l'A350 è ADG V`};
+      if(ord===4)return {v:"yes",w:"Riguarda l'ADG V (A350)"};if(ord===5)return {v:"ok",w:"Riguarda l'ADG VI (A380), non l'A350"};}
+    return null;}
+  if(/tail height/i.test(t)){const m=t.match(/(\d+(?:\.\d+)?)\s*(m|ft)\b/i);if(m){const x=toM(m[1],m[2]);
+      if(/(max|below|less than|up to)/i.test(t)&&!/(above|at or above|greater)/i.test(t))return A350.tail>=x?{v:"no",w:`Altezza deriva A350 ${A350.tail} m oltre ${x.toFixed(1)} m`}:{v:"ok",w:"Altezza deriva entro il limite"};
+      return A350.tail>=x?{v:"yes",w:`Si applica (deriva A350 ${A350.tail} m)`}:{v:"ok",w:"Non si applica"};}}
+  if(/(\d{3}[ ,.]?\d{3})\s*kg|(\d{3})\s*t(?:onnes)?\b/i.test(t)&&/(weight|mass|rated|MTOW|bridge|PCN|PCR|max)/i.test(t)){
+    const m=t.match(/(\d{3})[ ,.]?(\d{3})\s*kg/i);if(m){const kg=parseInt(m[1]+m[2]);return kg>=A350.mtow?{v:"ok",w:`Limite ${Math.round(kg/1000)} t: A350 (max ~${A350.mtow/1000} t) entro`}:{v:"no",w:`Limite ${Math.round(kg/1000)} t: inferiore alla massa A350`};}}
+  if(/\bA350\b|\bA35K\b/i.test(t))return {v:"yes",w:"Cita l'A350"};
+  if(/\b(?:CAT |category )?Heavy\b/i.test(t)&&/(prohibit|not (?:permitted|allowed)|only|restrict)/i.test(t))return {v:"yes",w:"L'A350 è categoria di scia Heavy"};
+  if(/\bA380\b|\bA388\b|\bB747-8|\bcode F\b/i.test(t))return {v:"ok",w:"Riguarda A380/codice F"};
+  return null;}
+
+/* ---------- text helpers ---------- */
+const lines=t=>String(t||"").split("\n").map(x=>x.replace(/\s+$/,"").replace(/^\s+/,"")).filter(Boolean);
+function sentencesOf(t){const out=[];let cur="";const flush=()=>{if(cur)out.push(cur);cur="";};
+  for(const x of lines(t)){if(/^#{1,6} /.test(x)||/^\*\*[^*]+\*\*$/.test(x)||/^_?Changes:/.test(x)){flush();continue;}
+    if(/^(•|-|\d+\.)\s/.test(x)){flush();cur=x.replace(/^(•|-)\s*/,"");if(x.length<70||/[.!]$/.test(x))flush();continue;}
+    cur=cur?cur+" "+x:x;if(/[.!]$/.test(x)||x.length<70)flush();}
+  flush();return out.map(s=>s.replace(/\s+/g," ").trim()).filter(s=>s.length>12);}
+function block(t,head,stopRx){const L=lines(t);const i=L.findIndex(x=>x.replace(/\*\*/g,"").replace(/^#+\s*/,"")===head||x.replace(/\*\*/g,"").replace(/^#+\s*/,"").toUpperCase()===head.toUpperCase());if(i<0)return [];
+  const out=[];for(let k=i+1;k<L.length;k++){const x=L[k].replace(/\*\*/g,"").replace(/^#+\s*/,"");if(stopRx.test(x))break;out.push(x);}return out;}
+function cciBits(t){
+  const keys=["CAUTION","GHA","PARKING BAY","BRAKE COOLING","RETI","ANTI/DE-ICING","ADDITIONAL CONSIDERATIONS","PRE DEPARTURE","ARRIVAL","DEPARTURE","GROUND OPERATION","NOTE","WARNING"];
+  const stop=/^(CAT [A-D]|ARRIVAL|DEPARTURE|GROUND OPERATION|PRE DEPARTURE|CAUTION|GHA|PARKING BAY|BRAKE COOLING|RETI|ADDITIONAL CONSIDERATIONS|B777 FREIGHTER OPERATION|CCI|LOW VISIBILITY OPERATIONS.*|####.*)$/;
+  const L=lines(t).map(x=>x.replace(/\*\*/g,"").replace(/^#+\s*/,""));const res={};let cur=null,sec=null,skipF=false;const MAJ=["PRE DEPARTURE","ARRIVAL","DEPARTURE","GROUND OPERATION","ADDITIONAL CONSIDERATIONS"];
+  for(const x of L){if(/^#### CCI|^CCI$|^C-\d\d$|Please provide feedback|^\*\d+\*$|^Powered by|^[A-Z]{3}-[A-Z]{4}$|^\d\d-[A-Z]{3}-\d{4}$|^Effective \d|^CAT [A-D]$/.test(x)){if(/^C-\d\d$|^#### /.test(x)){cur=null;sec=null;}continue;}
+    if(/^LOW VISIBILITY OPERATIONS/.test(x)){cur=null;sec=null;skipF=false;continue;}
+    if(/^B777 FREIGHTER OPERATION/.test(x)){skipF=true;cur=null;continue;}
+    const k=keys.find(k=>x===k||x.startsWith(k+" ")&&k!=="NOTE");
+    if(k&&MAJ.includes(k)&&x===k){skipF=false;sec=k;cur=k;res[k]=res[k]||[];continue;}
+    if(skipF)continue;
+    if(k){const rest=x.slice(k.length).trim();(res[k]=res[k]||[]);if(rest){res[k].push(rest);cur=sec||k;}else cur=k;continue;}
+    if(cur&&!stop.test(x))(res[cur]=res[cur]||[]).push(x);}
+  for(const k in res){const seen=new Set();res[k]=res[k].filter(x=>{const y=x.toLowerCase();if(seen.has(y))return false;seen.add(y);return true;});}
+  return res;}
+function freqs(t){const out=new Set();for(const x of lines(t)){const m=x.match(/^(D-ATIS|ATIS|TWR|GND|Ramp|Apron|DEL|CLR|DEP|APP|Clearance)\b.*\d{3}\.\d{2,3}/i);if(m)out.add(x.replace(/\s+/g," "));}
+  for(const x of sentencesOf(t)){if(/(GND FREQ|ground frequency|Ramp Control|contact|FREQ)[^.]*\d{3}\.\d{1,3}/i.test(x)&&x.length<220)out.add(x);}return [...out].slice(0,14);}
+
+/* ---------- airport data ---------- */
+function aptSecs(c){return ready()?(KB.byDoc.get("apt")||[]).filter(s=>s.i.startsWith("apt:"+c+".")):[];}
+async function omcRow(c){if(!ready())return null;for(const s of KB.index.sections.filter(s=>/^omc:12\.2\.5\./.test(s.i))){const x=await T(s.i);const L=x.split("\n").find(l=>l.startsWith("| "+c+" |"));
+    if(L){const k=L.split("|").map(z=>z.trim());return {cls:k[5],region:k[11],cat:k[12],remark:k[13]||"",id:s.i,row:k};}}return null;}
+async function mentions(c,docs,max){if(!ready())return [];const re=new RegExp("\\b"+c+"\\b");const out=[];
+  for(const s of KB.index.sections.filter(s=>docs.includes(s.d)&&!(s.d==="lido"&&(/^lido:1\./.test(s.i)||/Decod|Encod|List of|Codes|ATIS Frequenc|VOLMET|Abbreviation/i.test(s.t))))){if(out.length>=max)break;const x=await T(s.i);if(!re.test(x))continue;
+    const ss=x.replace(/\s+/g," ").split(/(?<=[.!?])\s+/).filter(y=>re.test(y)).slice(0,2).map(y=>y.slice(0,240));out.push({s,ss});}return out;}
+function ofpApts(){const r={};try{const t=(typeof OFP!=="undefined"&&OFP&&OFP.text)||"";if(!t)return r;const m=window.RouteMap?RouteMap.parse(t):{};
+    const R=typeof parseOffline==="function"?(()=>{try{return parseOffline(t);}catch(e){return {};}})():{};
+    if(R.dep||m.dep)r[R.dep||m.dep]="DEP";if(R.dest||m.dest)r[R.dest||m.dest]="DEST";(m.altn||[]).forEach(a=>{if(!r[a])r[a]="ALTN";});(m.edtoAlts||[]).forEach(a=>{if(!r[a])r[a]="ERA";});}catch(e){}return r;}
+
+/* ---------- what to expect (rules over the extracted text) ---------- */
+function expect(all,cci){const X=[];const has=rx=>rx.test(all);
+  if(has(/\bRWSL\b|Runway Status Light/i))X.push(["info","RWSL","Luci di stato pista: REL rosse sulle uscite verso la pista = pista occupata o in uso, non entrare o attraversare; THL rosse in testata = non decollare. Rosso vuol dire stop anche con l'autorizzazione: fermarsi e chiamare ATC. Spente non vuol dire autorizzati."]);
+  if(has(/ASDE-?X|ASSC|A-SMGCS/i))X.push(["info","Transponder","Surface surveillance (ASDE-X/A-SMGCS): transponder con altitudine e ADS-B attivi su tutte le superfici, dalla richiesta di pushback fino al parcheggio."]);
+  if(has(/hot ?spot|\bHS ?\d/i)||/HOTSPOT/i.test(cci))X.push(["yes","Hot spot","L'aeroporto ha hot spot: ripassali sulla AGC in mPilot prima di rullare, insieme al percorso previsto."]);
+  if(has(/runway crossing|RWY crossing|crossing clearance/i))X.push(["yes","Attraversamenti","Attraversamenti di pista attivi: readback completo di ogni hold short e crossing, luci e strobe accesi, non attraversare senza autorizzazione esplicita."]);
+  if(has(/Readback of all runway holding/i))X.push(["info","Readback","Obbligatorio il readback di tutte le istruzioni di hold short (USA)."]);
+  if(has(/judgmental oversteering|judgemental oversteering/i))X.push(["yes","Oversteering","Richiesto il judgmental oversteering (apertura ≥ 36 m o deriva ≥ 13,7 m): l'A350 rientra, niente centerline steering in curva sui raccordi indicati."]);
+  if(has(/LLWAS|TDWR|wind ?shear/i))X.push(["info","Wind shear","Sistemi windshear (LLWAS/TDWR) in servizio: aspettati allarmi windshear dall'ATC con temporali."]);
+  if(has(/Bright lights on road|mistaken for (?:a )?(?:runway|RWY)/i))X.push(["yes","Illusione","Luci stradali che sembrano una pista: conferma la pista con ILS/FMS e luci di avvicinamento."]);
+  if(/Not Available/i.test((cci["BRAKE COOLING"]||[]).join(" ")))X.push(["yes","Freni","Brake cooling non disponibile al parcheggio: valuta la temperatura freni prima del parcheggio e per la turnaround."]);
+  if(has(/Class B/i)&&has(/200 ?KT/i))X.push(["info","Velocità","Max 250 kt sotto FL100, max 200 kt sotto lo spazio di classe B."]);
+  if(has(/\bLAHSO\b/i))X.push(["yes","LAHSO","LAHSO in uso: Emirates non accetta LAHSO (OM-C/CRAR); rifiutalo con \"unable LAHSO\"."]);
+  if(has(/simultaneous (?:APCH|approach|parallel)/i))X.push(["info","Parallele","Avvicinamenti paralleli simultanei: niente overshoot del localizer, attenzione ai breakout."]);
+  if(has(/noise/i))X.push(["info","Rumore","Procedure antirumore attive: piste preferenziali e NAP in AOI."]);
+  if(has(/de-?icing/i)&&!/Not published|NIL/i.test((cci["ANTI/DE-ICING"]||[]).join(" ")))X.push(["info","De-icing","Procedure de-icing pubblicate: vedi AOI e CCI."]);
+  if(has(/GNSS (?:interference|jamming|spoofing)|jamming/i))X.push(["no","GNSS","Interferenze GNSS segnalate: rivedi la procedura FCOM GNSS interference e le eventuali SCB."]);
+  if(has(/bird/i))X.push(["info","Volatili","Attività volatili segnalata in AOI."]);
+  if(has(/CPDLC|DCL|PDC/))X.push(["info","Clearance","Clearance via datalink (CPDLC DCL/PDC) disponibile: vedi CCI."]);
+  return X;}
+
+/* ---------- render ---------- */
+let CUR=null;
+async function brief(code){
+  code=String(code||"").trim().toUpperCase();if(!/^[A-Z]{4}$/.test(code)){$a("apMsg").textContent="Scrivi un codice ICAO di 4 lettere.";return;}
+  if(!ready()){$a("apMsg").textContent="Biblioteca non ancora caricata.";return;}
+  CUR=code;LS.set("last",code);$a("apQ").value=code;$a("apMsg").textContent="Preparo il briefing di "+code+"…";$a("apOut").innerHTML="";
+  const ss=aptSecs(code);const get=async k=>{const s=ss.find(x=>x.i==="apt:"+code+"."+k);return s?{s,t:await T(s.i)}:{s:null,t:""};};
+  const [cci,aoi,chart,lvo]=await Promise.all(["cci","aoi","chart","lvo"].map(get));
+  const row=await omcRow(code);
+  if(!ss.length&&!row){$a("apMsg").textContent=`${code}: non trovo pagine Lido né riga OM-C 12.2 nella biblioteca.`;return;}
+  if(CUR!==code)return;
+  const name=(ss[0]&&(ss[0].p||"").split(" > ").pop())||code;const date=(aoi.s&&aoi.s.k)||"";
+  const all=[cci.t,aoi.t,chart.t].join("\n");const cb=cciBits(cci.t);
+  let h=`<div class="ap-head"><h2>${E(code)}</h2><span>${E(name.replace(/^[A-Z]{4}\s*/,""))}</span>${row?`<span class="note">OM-C 12.2: A350 <b>${E(row.cls||"—")}</b> · regione ${E(row.region||"—")} · categoria <b>${E(row.cat||"—")}</b></span>`:""}</div>`;
+  if(row&&row.remark)h+=`<p class="note">Remarks OM-C: ${E(row.remark)}</p>`;
+  // Restrictions judged for A350
+  const rs=[];const seen=new Set();
+  let a380=0;
+  const cand=[...sentencesOf(aoi.t).map(x=>[x,0]),...sentencesOf(chart.t).filter(x=>/wing ?span|\bcode (?:letter )?E\b|ADG V\b|\bA350\b|oversteer|tail height/i.test(x)).map(x=>[x,1])];
+  for(const [x] of cand){if(!/wing ?span|\bcode (?:letter )?[A-F]\b|ADG|tail height|\bA350\b|\bA380\b|kg\b|oversteer|PPR|prohibited|not (?:permitted|authori[sz]ed|available)|restricted|closed|only for|max(?:imum)? (?:weight|wing)|width/i.test(x))continue;
+    const k=x.toLowerCase().slice(0,90);if(seen.has(k))continue;seen.add(k);
+    if(/\bA380\b|\bA388\b|code F\b/i.test(x)&&!/\bA350\b|code (?:letter )?E\b|wing ?span/i.test(x)){a380++;continue;}
+    const j=judge(x);rs.push({x,j});}
+  rs.sort((a,b)=>{const o={no:0,yes:1,info:2,undefined:3,ok:4};return (o[a.j&&a.j.v]??3)-(o[b.j&&b.j.v]??3);});
+  const flag=(v,k,t,w)=>`<div class="ap-flag ${v}"><b class="k">${E(k)}</b><span>${E(t)}${w?` <span class="ap-src">— ${E(w)}</span>`:""}</span></div>`;
+  // Key CCI
+  const cciCard=()=>{const order=[["PRE DEPARTURE","Prima della partenza"],["CAUTION","Caution"],["ARRIVAL","Arrivo"],["GHA","Handling"],["PARKING BAY","Parcheggio"],["BRAKE COOLING","Brake cooling"],["RETI","RETI"],["DEPARTURE","Partenza"],["ANTI/DE-ICING","De-icing"],["ADDITIONAL CONSIDERATIONS","Altro"]];
+    const li=order.filter(([k])=>cb[k]&&cb[k].length).map(([k,n])=>`<li><b>${E(n)}:</b> ${cb[k].slice(0,14).map(E).join(" · ")}</li>`).join("");
+    return li?`<div class="ap-card"><h3>CCI Emirates</h3><ul>${li}</ul>${cci.s?`<p class="ap-src"><button class="idlink" data-open="${E(cci.s.i)}">Apri la CCI completa</button></p>`:""}</div>`:"";};
+  const ex=expect(all,cci.t);
+  h+=`<div class="ap-grid">`;
+  h+=`<div class="ap-card"><h3>Cosa aspettarsi a terra</h3>${ex.length?ex.map(([v,k,t])=>flag(v,k,t)).join(""):"<p class='note'>Niente di particolare segnalato nei testi.</p>"}</div>`;
+  h+=cciCard();
+  h+=`<div class="ap-card"><h3>Taxi e restrizioni per l'A350</h3>${rs.length?rs.slice(0,18).map(r=>flag(r.j?r.j.v:"info",r.j?({no:"vietato",yes:"si applica",ok:"ok A350",info:"verifica"}[r.j.v]):"nota",r.x,r.j&&r.j.w)).join(""):"<p class='note'>Nessuna restrizione trovata nei testi AOI.</p>"}${a380?`<p class="ap-src">${a380} note solo A380 nascoste (vedi testo completo).</p>`:""}</div>`;
+  const fq=freqs(all);if(fq.length)h+=`<div class="ap-card"><h3>Frequenze a terra</h3><ul class="ap-freq">${fq.map(x=>`<li>${E(x)}</li>`).join("")}</ul></div>`;
+  h+=`</div>`;
+  // Arrival / departure notes from AOI
+  const used=new Set();const pick=(t,rx,n)=>sentencesOf(t).filter(x=>rx.test(x)&&x.length<280&&!/radio fail|communication failure|COM failure|\bEAT\b|last assigned (?:FL|level)|D\d+ [A-Z]{3}|R\d{3}\b.*VOR/i.test(x)&&!used.has(x)&&used.add(x)).slice(0,n);
+  const arr=pick(aoi.t,/(expect|vector|RWY .*assign|non-standard|GP intercept|speed|MAX IAS|noise|simultaneous|track shortening|visual|circuit|traffic pattern|caution|do not|mistake)/i,10);
+  const dep=pick(aoi.t,/(start-?up|push|GND|ground|clearance|SID|climb gradient|depart|engine start|de-?icing|lateral navigation|taxi)/i,10);
+  h+=`<div class="ap-grid">`+(arr.length?`<div class="ap-card"><h3>Arrivo (AOI)</h3><ul>${arr.map(x=>`<li>${E(x)}</li>`).join("")}</ul></div>`:"")+(dep.length?`<div class="ap-card"><h3>Partenza e messa in moto (AOI)</h3><ul>${dep.map(x=>`<li>${E(x)}</li>`).join("")}</ul></div>`:"")+`</div>`;
+  // LVO
+  if(lvo.t){const m=lvo.t.split(/\n(?=#### )/).find(b=>/A350/.test(b))||lvo.t;h+=`<details class="ap-raw"><summary>Low visibility (CCI, A350)</summary><pre>${E(m.replace(/^#### .*\n/,"").slice(0,4000))}</pre></details>`;}
+  // Other references
+  const [scb,lido,nr,fcn]=await Promise.all([mentions(code,["scb"],3),mentions(code,["lido"],5),mentions(code,["nr"],3),mentions(code,["fcn"],3)]);
+  if(CUR!==code)return;
+  const refs=[...scb.map(m=>["SCB",m]),...nr.map(m=>["NR",m]),...fcn.map(m=>["FCN",m]),...lido.map(m=>["Lido RM",m])];
+  if(refs.length)h+=`<div class="ap-card"><h3>Citato anche in</h3><ul>${refs.map(([d,m])=>`<li><b>${d}</b> <button class="idlink" data-open="${E(m.s.i)}">${E(m.s.t.slice(0,70))}</button><br><span class="ap-src">${E(m.ss.join(" "))}</span></li>`).join("")}</ul></div>`;
+  if(window.EKArea){const rg=EKArea.regOf(code);if(rg)h+=`<p class="note">Regole d'area: OM-C 12.3 e Lido RSI per ${E(rg)} nel Briefing OFP (sezione 3b).</p>`;}
+  // Raw pages
+  h+=`<div class="ap-raw">`+[["CCI Emirates",cci],["AOI Lido",aoi],["Note carte AGC/APC",chart]].filter(([,o])=>o.t).map(([n,o])=>`<details><summary>${E(n)} — testo completo</summary><pre>${E(o.t.slice(0,60000))}</pre></details>`).join("")+`</div>`;
+  h+=`<p class="ap-src">Fonte: Lido Charts Backup (Terminal, rev ${E(date||"2647")}) da DocuNet, OM-C 12.2.5. Solo per preparazione: fanno fede Lido mPilot, NOTAM, ATIS e istruzioni ATC.</p>`;
+  $a("apOut").innerHTML=h;$a("apMsg").textContent=ss.length?"":"Pagine Lido non presenti per questo aeroporto: mostro solo OM-C.";
+}
+function chips(){const r=ofpApts();const last=LS.get("recent",[]);const c=$a("apChips");if(!c)return;
+  const list=[...Object.entries(r).map(([k,v])=>[k,v]),...last.filter(k=>!r[k]).slice(0,5).map(k=>[k,""])];
+  c.innerHTML=list.map(([k,v])=>`<button data-apt="${E(k)}">${E(k)}${v?`<small>${E(v)}</small>`:""}</button>`).join("");}
+function go(c){c=String(c||"").toUpperCase();if(!c)return;const rec=[c,...LS.get("recent",[]).filter(x=>x!==c)].slice(0,8);LS.set("recent",rec);brief(c).catch(e=>{$a("apMsg").textContent="Errore: "+e.message;});chips();}
+function showApt(){document.querySelectorAll("nav [role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.id==="tab-apt")));
+  document.querySelectorAll("section.sheet").forEach(s=>{s.hidden=s.id!=="pane-apt";});chips();
+  if(!$a("apOut").innerHTML){const r=ofpApts();const d=Object.keys(r).find(k=>r[k]==="DEST")||LS.get("last","");if(d)go(d);}}
+function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$a("tab-apt"))return;
+  const b=document.createElement("button");b.setAttribute("role","tab");b.id="tab-apt";b.setAttribute("aria-selected","false");b.textContent="Aeroporto";
+  const ref=$a("tab-ask");ref&&ref.parentNode===nav?nav.insertBefore(b,ref):nav.appendChild(b);b.addEventListener("click",showApt);
+  nav.addEventListener("click",e=>{const t=e.target.closest("[role=tab]");if(t&&t!==b){b.setAttribute("aria-selected","false");$a("pane-apt").hidden=true;}});
+  const pane=$a("pane-apt"),first=document.querySelector("section.sheet:not(#pane-apt)");if(first&&first.parentNode)first.parentNode.insertBefore(pane,first.nextSibling);
+  $a("apGo").addEventListener("click",()=>go($a("apQ").value));$a("apQ").addEventListener("keydown",e=>{if(e.key==="Enter")go($a("apQ").value);});
+  $a("apChips").addEventListener("click",e=>{const x=e.target.closest("[data-apt]");if(x)go(x.dataset.apt);});
+  // keep extra panes hidden when the app switches tab itself (e.g. opening a manual section)
+  if(typeof window.show==="function"&&!window.show.__ek){const o=window.show;const w=function(t){document.querySelectorAll("#pane-apt,#pane-pray,#pane-study").forEach(p=>p.hidden=true);["tab-apt","tab-pray","tab-study"].forEach(i=>{const x=$a(i);x&&x.setAttribute("aria-selected","false");});return o.apply(this,arguments);};w.__ek=1;window.show=w;try{show=w;}catch(e){}}
+  if(typeof DOCORDER!=="undefined"){["apt","scb","study"].forEach(d=>{if(!DOCORDER.includes(d))DOCORDER.push(d);});}
+}
+document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("[data-aptopen]");if(x){e.preventDefault();showApt();go(x.dataset.aptopen);}});
+window.EKApt={brief:go,judge,cciBits,expect,show:showApt};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
+})();
+/* ---- study.html ---- */
+var st=document.createElement("style");st.textContent="\n.st-q{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}\n.st-q .inp{flex:1 1 260px;min-width:0}\n.st-ans{display:flex;flex-direction:column;gap:10px;margin:10px 0}\n.st-hit{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--sheet);min-width:0}\n.st-hit ul{margin:.4em 0 0;padding-left:1.1em}.st-hit li{margin:.25em 0}\n.st-card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--sheet);margin:10px 0;min-width:0}\n.st-card .tp{font:600 .72rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}\n.st-card .qq{font:600 1.15rem/1.35 var(--f-body);margin:.35em 0 .6em}\n.st-card .aa{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}\n.st-card textarea{width:100%;min-height:5em;box-sizing:border-box}\n.st-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}\n.st-stats{font-size:.85rem;color:var(--muted)}\n.st-seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}\n.st-seg button[aria-pressed=true]{background:var(--navy);color:var(--sheet)}\n";document.head.appendChild(st);
+var d=document.createElement("div");d.innerHTML="<section class=\"sheet\" id=\"pane-study\" hidden>\n  <div class=\"st-seg\" id=\"stModes\"><button class=\"btn sm\" data-m=\"ask\" aria-pressed=\"true\">Domanda offline</button><button class=\"btn sm\" data-m=\"cards\" aria-pressed=\"false\">Interview comando</button></div>\n  <div id=\"st-ask\">\n    <p class=\"note\">Funziona senza rete: cerca in tutta la biblioteca sul dispositivo e ti mostra le frasi dei manuali che rispondono, con il link alla sezione. Con la rete puoi poi chiedere la spiegazione a Claude in Studio manuali.</p>\n    <div class=\"st-q\"><input class=\"inp\" id=\"stQ\" type=\"search\" placeholder=\"Es. minimum fuel, approach ban, controlled rest, RFFS A350\"><button class=\"btn primary\" id=\"stGo\">Cerca risposta</button><button class=\"btn\" id=\"stAi\">Chiedi a Claude</button></div>\n    <p class=\"note\" id=\"stMsg\"></p>\n    <div class=\"st-ans\" id=\"stOut\"></div>\n  </div>\n  <div id=\"st-cards\" hidden>\n    <p class=\"note\">Domande aperte tipo interview comando (OM-A, OM-C, OM-E, FCOM) con risposta modello e riferimenti. Prova a rispondere ad alta voce o scrivendo, poi confronta. Le carte segnate \"da ripassare\" tornano pi\u00f9 spesso.</p>\n    <div class=\"st-row\"><select class=\"btn sm\" id=\"stTopic\"><option value=\"\">Tutti gli argomenti</option></select><button class=\"btn sm\" id=\"stNext\">Nuova domanda</button><span class=\"st-stats\" id=\"stStats\"></span></div>\n    <div id=\"stCard\"></div>\n  </div>\n</section>";while(d.firstChild)document.body.appendChild(d.firstChild);
+(function(){
+"use strict";
+const $s=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const LS={get(k,d){try{const v=localStorage.getItem("ekstudy."+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("ekstudy."+k,JSON.stringify(v));}catch(e){}}};
+const ready=()=>typeof KB!=="undefined"&&KB.ready&&KB.byId;
+const SW=new Set("the and for of in to a on at by with from or is be are as that this it an shall should may will can not de la le il di che per un una cosa come quando quale quali dove perché e o del della dei delle nel nella con su".split(" "));
+const qterms=q=>[...new Set(q.toLowerCase().split(/[^a-z0-9àèéìòù/.-]+/i).filter(w=>w.length>1&&!SW.has(w)))];
+function sents(t){return String(t||"").replace(/\|\s*---[^\n]*/g," ").replace(/\|/g," ").replace(/[#*_>]+/g," ").replace(/\s+/g," ").split(/(?<=[.!?;:])\s+(?=[A-Z0-9(“"•–-])/).map(x=>x.trim()).filter(x=>x.length>25&&x.length<600);}
+async function answer(q){
+  q=q.trim();if(!q)return;if(!ready()){$s("stMsg").textContent="Biblioteca non ancora caricata.";return;}
+  const ts=qterms(q);$s("stOut").innerHTML="";$s("stGo").disabled=true;
+  try{
+    let hits=[];
+    const stem=w=>w.length>5?w.replace(/(ing|ed|es|e|s)$/,""):w;const sq=ts.map(stem).join(" ");
+    if(typeof fullText==="function"){hits=await fullText(sq||q,{limit:20,onp:(k,n)=>{$s("stMsg").textContent=`Carico la biblioteca sul dispositivo… ${k}/${n}`;}});}
+    if(!hits.length&&typeof search==="function"){hits=(search(q,{limit:10})||[]).map(s=>({s:s.s||s}));}
+    if(hits.length<6&&ts.length>1&&typeof fullText==="function"){const L=[...ts].map(stem).sort((a,b)=>b.length-a.length).slice(0,6);
+      for(let d=0;d<L.length&&hits.length<8;d++){const sub=L.filter((_,i)=>i!==d);if(sub.length){hits.push(...await fullText(sub.join(" "),{limit:6}));}}
+      for(const t of L.slice(0,3)){if(hits.length>=8)break;hits.push(...await fullText(t,{limit:4}));}}
+    const out=[];const seen=new Set();
+    for(const h of hits){const s=h.s;if(!s||seen.has(s.i))continue;seen.add(s.i);const t=await text(s.i);
+      const sc=sents(t).map((x,i)=>{const lx=x.toLowerCase();let k=0;for(const w of ts)if(lx.includes(w))k+=w.length>4?2:1;if(/\b(shall|must|means|is defined|definition|required|minimum|maximum|not permitted|prohibited)\b/i.test(x))k+=.5;return {x,k,i};}).filter(o=>o.k>0);
+      sc.sort((a,b)=>b.k-a.k||a.i-b.i);const best=sc.slice(0,3).sort((a,b)=>a.i-b.i);
+      const DW={oma:4,omc:2.5,fcom:2.5,qrh:2.5,fctm:2,ome:2,omd:1.5,mel:1,lido:1,study:3,apt:.5,gom:0,raig:0,nr:.5,fcn:1};
+      if(best.length)out.push({s,best,score:best.reduce((a,b)=>a+b.k,0)+(ts.some(w=>s.t.toLowerCase().includes(stem(w)))?4:0)+(DW[s.d]??1)});if(out.length>=14)break;}
+    out.sort((a,b)=>b.score-a.score);out.splice(8);
+    const hl=x=>{let h=E(x);for(const w of ts.filter(w=>w.length>2))h=h.replace(new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi"),"<mark>$1</mark>");return h;};
+    $s("stOut").innerHTML=out.map(o=>`<div class="st-hit"><button class="idlink" data-open="${E(o.s.i)}"><b>${E((KB.docs.get(o.s.d)||{}).short||o.s.d)}</b> · ${E(o.s.t.slice(0,90))}</button><ul>${o.best.map(b=>`<li>${hl(b.x)}</li>`).join("")}</ul></div>`).join("");
+    $s("stMsg").textContent=out.length?`Frasi dei manuali per "${q}" (offline). Apri la sezione per il contesto completo.`:`Niente trovato per "${q}". Prova parole del manuale in inglese (es. "approach ban", "minimum fuel").`;
+  }catch(e){$s("stMsg").textContent="Errore: "+(e.message||e);}finally{$s("stGo").disabled=false;}}
+/* ---------- cards ---------- */
+let CARDS=[];
+async function loadCards(){if(!ready())return [];const ss=KB.byDoc.get("study")||[];const out=[];
+  for(const s of ss){const t=await text(s.i);const m=t.match(/^Q:\s*([\s\S]*?)\n\nA:\s*([\s\S]*?)(?:\n\nRif:\s*([^\n]*))?\s*$/m);if(!m)continue;
+    out.push({id:s.i,topic:(s.p||"").split(" > ").pop()||"Generale",q:m[1].trim(),a:m[2].trim(),refs:(m[3]||"").split(/[\s,]+/).filter(Boolean)});}
+  return out;}
+function pick(){const tp=$s("stTopic").value;const box=LS.get("box",{});const pool=CARDS.filter(c=>!tp||c.topic===tp);if(!pool.length)return null;
+  const w=pool.map(c=>({c,w:{0:4,1:2,2:1}[box[c.id]==null?0:Math.min(2,box[c.id])]||1}));const last=LS.get("lastCard","");
+  let tot=w.reduce((a,b)=>a+(b.c.id===last&&pool.length>1?0:b.w),0),r=Math.random()*tot;for(const o of w){if(o.c.id===last&&pool.length>1)continue;r-=o.w;if(r<=0)return o.c;}return pool[0];}
+function stats(){const box=LS.get("box",{});const k=CARDS.filter(c=>(box[c.id]||0)>=2).length;$s("stStats").textContent=`${CARDS.length} domande · ${k} consolidate`;}
+function showCard(c){if(!c){$s("stCard").innerHTML="<p class='note'>Nessuna domanda nella biblioteca: aggiorna la biblioteca (EK_biblioteca.ekb).</p>";return;}
+  LS.set("lastCard",c.id);const refs=c.refs.filter(r=>KB.byId.has(r));
+  $s("stCard").innerHTML=`<div class="st-card"><div class="tp">${E(c.topic)}</div><div class="qq">${E(c.q)}</div><textarea class="inp" placeholder="La tua risposta (facoltativa)…" aria-label="La tua risposta"></textarea>
+    <div class="st-row" style="margin-top:8px"><button class="btn primary sm" id="stShow">Mostra risposta modello</button></div><div class="aa" hidden id="stA"><p>${E(c.a)}</p>
+    ${refs.length?`<p class="note">Riferimenti: ${refs.map(r=>`<button class="idlink" data-open="${E(r)}">${E((KB.byId.get(r).t||r).slice(0,60))}</button>`).join(" · ")}</p>`:""}
+    <div class="st-row"><button class="btn sm" id="stOk">La sapevo</button><button class="btn sm" id="stNo">Da ripassare</button></div></div></div>`;
+  $s("stShow").onclick=()=>{$s("stA").hidden=false;$s("stShow").hidden=true;};
+  const mark=d=>{const b=LS.get("box",{});b[c.id]=Math.max(0,(b[c.id]||0)+d);if(d<0)b[c.id]=0;LS.set("box",b);stats();showCard(pick());};
+  $s("stOk").onclick=()=>mark(1);$s("stNo").onclick=()=>mark(-1);}
+async function initCards(){if(CARDS.length)return;CARDS=await loadCards();const tps=[...new Set(CARDS.map(c=>c.topic))];
+  $s("stTopic").innerHTML=`<option value="">Tutti gli argomenti</option>`+tps.map(t=>`<option>${E(t)}</option>`).join("");stats();showCard(pick());}
+function mode(m){document.querySelectorAll("#stModes button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===m)));$s("st-ask").hidden=m!=="ask";$s("st-cards").hidden=m!=="cards";LS.set("mode",m);if(m==="cards")initCards();}
+function showStudy(){document.querySelectorAll("nav [role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.id==="tab-study")));
+  document.querySelectorAll("section.sheet").forEach(s=>{s.hidden=s.id!=="pane-study";});mode(LS.get("mode","ask"));}
+function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$s("tab-study"))return;
+  const b=document.createElement("button");b.setAttribute("role","tab");b.id="tab-study";b.setAttribute("aria-selected","false");b.textContent="Ripasso offline";
+  const ref=$s("tab-fdp");ref&&ref.parentNode===nav?nav.insertBefore(b,ref):nav.appendChild(b);b.addEventListener("click",showStudy);
+  nav.addEventListener("click",e=>{const t=e.target.closest("[role=tab]");if(t&&t!==b){b.setAttribute("aria-selected","false");$s("pane-study").hidden=true;}});
+  const pane=$s("pane-study"),anchor=$s("pane-ask");if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(pane,anchor.nextSibling);
+  $s("stGo").addEventListener("click",()=>answer($s("stQ").value));$s("stQ").addEventListener("keydown",e=>{if(e.key==="Enter")answer($s("stQ").value);});
+  $s("stAi").addEventListener("click",()=>{const q=$s("stQ").value.trim();if(typeof show==="function")show("ask");try{showMode&&showMode("chat");}catch(e){}const ta=document.getElementById("q");if(ta&&q){ta.value=q;ta.focus();}});
+  document.querySelectorAll("#stModes button").forEach(x=>x.addEventListener("click",()=>mode(x.dataset.m)));
+  $s("stNext").addEventListener("click",()=>showCard(pick()));$s("stTopic").addEventListener("change",()=>showCard(pick()));
+}
+window.EKStudy={answer,show:showStudy};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
+})();
+})();
