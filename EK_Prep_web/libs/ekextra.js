@@ -495,7 +495,7 @@ const hm=s=>{s=String(s||"").trim().replace(/[.h]/,":");let m=/^(\d{1,2}):?(\d{2
 const fmt=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
 const dur=m=>Math.floor(m/60)+"h"+String(Math.round(m%60)).padStart(2,"0");
 const nowU=()=>{const d=new Date();return d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60;};
-const st={crew:LS.get("crew",4),turns:LS.get("turns",1),first:LS.get("first","B"),ord:LS.get("ord",["CA","FO1","FO2"])};
+const st={crew:LS.get("crew",4),turns:LS.get("turns",1),first:LS.get("first","B"),ord:(o=>o&&o.includes("AUG")?o:["AUG","OP1","OP2"])(LS.get("ord",null))};
 function ofp(){try{const t=(typeof OFP!=="undefined"&&OFP&&OFP.text)||"";if(!t||typeof parseOffline!=="function")return null;const R=parseOffline(t);
   const std=hm(R.std),et=hm(R.et);if(!isFinite(std)||!isFinite(et))return null;return {to:std+20,ld:std+20+et,R};}catch(e){return null;}}
 function pills(id,val,cb){const p=$r(id);p.querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.v==String(val)));b.onclick=()=>{cb(b.dataset.v);calc();};});}
@@ -505,11 +505,12 @@ function anchor(to){const a=LS.get("anc",null);if(a&&a.to===to)return a.ts;
   LS.set("anc",{to,ts:best});return best;}
 function setAnchorDate(to,dd){const M="JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";const m=/^(\d{2})([A-Z]{3})$/.exec(dd||"");if(!m)return;const mo=M.indexOf(m[2])/3;if(mo<0)return;
   const y=new Date().getUTCFullYear();LS.set("anc",{to,ts:Date.UTC(y,mo,+m[1])+((to%1440)+1440)%1440*60000});}
+const NM={AUG:"Pilota di rinforzo",OP1:"Pilota operativo 1",OP2:"Pilota operativo 2"};
 function plan(){
   let to=hm($r("rqTo").value),ld=hm($r("rqLd").value);if(!isFinite(to)||!isFinite(ld))return null;if(ld<=to)ld+=1440;
   const a=hm($r("rqA").value)||0,b=hm($r("rqB").value)||0,h=hm($r("rqH").value)||0;
   const ws=to+a,we=ld-b;let who=[];
-  if(st.crew==3)who=st.ord.map(x=>({CA:"Comandante",FO1:"First Officer 1",FO2:"First Officer 2"}[x]||x));
+  if(st.crew==3)who=st.ord.map(x=>NM[x]||x);
   else{const A="Equipaggio A (CA1 + FO1, decollo)",B="Equipaggio B (CA2 + FO2, rinforzo)";const seq=st.first==="A"?[A,B]:[B,A];who=st.turns==2?[...seq,...seq]:seq;}
   const n=who.length,len=Math.floor((we-ws-(n-1)*h)/n);const sl=[];let t=ws;
   for(let i=0;i<n;i++){sl.push({who:who[i],from:t,to:t+len,len});t+=len+h;}
@@ -517,8 +518,9 @@ function plan(){
 function calc(){
   pills("rqCrew",st.crew,v=>{st.crew=+v;LS.set("crew",st.crew);});pills("rqTurns",st.turns,v=>{st.turns=+v;LS.set("turns",st.turns);});pills("rqFirst",st.first,v=>{st.first=v;LS.set("first",v);});
   $r("rq4").hidden=st.crew!=4;$r("rq3").hidden=st.crew!=3;
-  $r("rqOrd").innerHTML=st.ord.map((x,i)=>`<button data-i="${i}">${i+1}. ${x}</button>`).join("");
-  $r("rqOrd").querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i>0){const o=st.ord;[o[i-1],o[i]]=[o[i],o[i-1]];LS.set("ord",o);calc();}});
+  $r("rqOrd").innerHTML=st.ord.map((x,i)=>`<button data-i="${i}">${i+1}. ${NM[x]||x}</button>`).join("")+(st.ord.join()!=="AUG,OP1,OP2"?` <button data-reset="1">Ordine OM-A</button>`:"");
+  const rb=$r("rqOrd").querySelector("[data-reset]");if(rb)rb.onclick=()=>{st.ord=["AUG","OP1","OP2"];LS.set("ord",st.ord);calc();};
+  $r("rqOrd").querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i>0){const o=st.ord;[o[i-1],o[i]]=[o[i],o[i-1]];LS.set("ord",o);calc();}});
   LS.set("to",$r("rqTo").value);LS.set("ld",$r("rqLd").value);LS.set("m",[$r("rqA").value,$r("rqB").value,$r("rqH").value]);
   const P=plan();const out=$r("rqOut");
   if(!P){out.innerHTML="<p class='note'>Scrivi decollo e atterraggio (es. 23:25 e 15:50).</p>";return;}
@@ -528,6 +530,8 @@ function calc(){
   const dxb=m=>fmt(m+240);
   out.innerHTML=`<p class="note">Tempo per il riposo: ${fmt(P.ws)}–${fmt(P.we)}Z (${dur(P.we-P.ws)}), <b>${P.sl.length} turni da ${dur(P.len)}</b>, ${P.h?dur(P.h)+" di passaggio consegne tra un turno e l'altro":"senza passaggio consegne"}.</p>`+
    `<div class="rq-slots">${P.sl.map((s,i)=>`<div class="rq-slot${s===cur?" now":""}"><div class="s">Turno ${i+1}</div><div class="who">${s.who}</div><div class="t">${fmt(s.from)}–${fmt(s.to)}Z</div><div class="s">${dur(s.len)} · ora Dubai ${dxb(s.from)}–${dxb(s.to)}</div></div>`).join("")}</div>`+
+   (()=>{const per=P.len*(st.crew==4?st.turns:1);const std=st.crew==3?st.ord.join()==="AUG,OP1,OP2":st.first==="B";
+     return `<p class="note">${std?"Ordine come da strategia OM-A 7.7.1.3":"Ordine diverso dalla strategia OM-A 7.7.1.3 (rinforzo per primo): se lo cambi, avvisa i colleghi almeno 24 h prima del report"}. Riposo a pilota: <b>${dur(per)}</b>${per<180?` — <span class="err">sotto le 3 h: niente estensione dell'FDP per in-flight relief (OM-A 7.7.1.4)</span>`:" — almeno 3 h: estensione FDP possibile (OM-A 7.7.1.4)"}.</p>`;})()+
    (cur?`<div class="rq-now">Ora riposa: ${cur.who} · sveglia alle ${fmt(cur.to)}Z (tra ${dur(cur.to-n)})</div>`:next?`<div class="rq-now">Prossimo turno: ${next.who} alle ${fmt(next.from)}Z (tra ${dur(next.from-n)})</div>`:"");
 }
 function text(){const P=plan();if(!P)return "";return `Riposo equipaggio di condotta (UTC)\nDecollo ${fmt(P.to)}Z · atterraggio ${fmt(P.ld)}Z\n`+P.sl.map((s,i)=>`${i+1}. ${s.who}: ${fmt(s.from)}–${fmt(s.to)}Z (Dubai ${fmt(s.from+240)}–${fmt(s.to+240)})`).join("\n")+`\nSveglia 10 min prima della fine di ogni turno.`;}
