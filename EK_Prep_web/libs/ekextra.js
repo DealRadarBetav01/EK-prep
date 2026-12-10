@@ -484,4 +484,79 @@ function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$
 window.EKStudy={answer,show:showStudy};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
+/* ---- rest.html ---- */
+var st=document.createElement("style");st.textContent="\n.rq{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--sheet);margin:4px 0 14px;min-width:0}\n.rq h3{margin:0 0 4px;font:700 1.25rem var(--f-display);letter-spacing:.03em}\n.rq .rqrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}\n.rq .rqrow label{min-width:7.5em;color:var(--muted);font-size:.9rem}\n.rq .big{font:600 1.15rem var(--f-mono);width:6.2em;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}\n.rq .pill{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:999px;overflow:hidden}\n.rq .pill button{border:0;background:transparent;color:var(--ink);padding:8px 14px;font:600 .95rem var(--f-body);cursor:pointer}\n.rq .pill button[aria-pressed=true]{background:var(--navy);color:var(--sheet)}\n.rq-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}\n.rq-slot{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-width:0}\n.rq-slot.now{border:2px solid var(--accent);background:var(--chip)}\n.rq-slot .who{font:700 1.05rem var(--f-body)}\n.rq-slot .t{font:700 1.5rem var(--f-mono);letter-spacing:.01em;margin:2px 0}\n.rq-slot .s{color:var(--muted);font-size:.88rem}\n.rq-now{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:600 1rem var(--f-body)}\n.rq-order{display:flex;flex-wrap:wrap;gap:6px;align-items:center}\n.rq-order button{font:600 .9rem var(--f-body);border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--ink);padding:6px 10px;cursor:pointer}\n.rq-set summary{cursor:pointer;color:var(--muted);font-size:.9rem;margin-top:6px}\n";document.head.appendChild(st);
+var d=document.createElement("div");d.innerHTML="<div class=\"rq\" id=\"rqBox\">\n  <h3>Riposo in volo \u00b7 piano rapido</h3>\n  <p class=\"note\" id=\"rqSrc\">Bastano decollo e atterraggio: il resto lo calcolo io. Orari in UTC.</p>\n  <div class=\"rqrow\"><label>Piloti</label><span class=\"pill\" id=\"rqCrew\"><button data-v=\"3\">3</button><button data-v=\"4\">4</button></span></div>\n  <div class=\"rqrow\"><label for=\"rqTo\">Decollo (UTC)</label><input class=\"big\" id=\"rqTo\" inputmode=\"numeric\" placeholder=\"hh:mm\"><button class=\"btn sm\" id=\"rqNow\">Adesso</button></div>\n  <div class=\"rqrow\"><label for=\"rqLd\">Atterraggio (UTC)</label><input class=\"big\" id=\"rqLd\" inputmode=\"numeric\" placeholder=\"hh:mm\"><span class=\"note\">ETA dell'FMS</span></div>\n  <div class=\"rqrow\" id=\"rq4\"><label>Turni</label><span class=\"pill\" id=\"rqTurns\"><button data-v=\"1\">1 a testa</button><button data-v=\"2\">2 a testa</button></span>\n    <span class=\"pill\" id=\"rqFirst\"><button data-v=\"B\">Riposa prima il rinforzo</button><button data-v=\"A\">Riposa prima chi decolla</button></span></div>\n  <div class=\"rqrow\" id=\"rq3\" hidden><label>Ordine</label><span class=\"rq-order\" id=\"rqOrd\"></span><span class=\"note\">tocca per spostare in avanti</span></div>\n  <details class=\"rq-set\"><summary>Margini (opzionale)</summary>\n    <div class=\"rqrow\"><label for=\"rqA\">Dopo il decollo</label><input class=\"big\" id=\"rqA\" value=\"0:20\" inputmode=\"numeric\"><label for=\"rqB\">Prima dell'atterraggio</label><input class=\"big\" id=\"rqB\" value=\"0:50\" inputmode=\"numeric\"><label for=\"rqH\">Passaggio consegne</label><input class=\"big\" id=\"rqH\" value=\"0:10\" inputmode=\"numeric\"></div>\n  </details>\n  <div id=\"rqOut\"></div>\n  <div class=\"rqrow\"><button class=\"btn sm\" id=\"rqCopy\">Copia per il cabin crew</button><button class=\"btn sm\" id=\"rqIcs\">Sveglie nel Calendario</button><button class=\"btn sm\" id=\"rqFdp\">Controlla l'FDP con questi orari</button><span class=\"note\" id=\"rqMsg\"></span></div>\n</div>";while(d.firstChild)document.body.appendChild(d.firstChild);
+(function(){
+"use strict";
+const $r=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem("ekrest."+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("ekrest."+k,JSON.stringify(v));}catch(e){}}};
+const hm=s=>{s=String(s||"").trim().replace(/[.h]/,":");let m=/^(\d{1,2}):?(\d{2})$/.exec(s);if(!m)return NaN;return (+m[1])*60+(+m[2]);};
+const fmt=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
+const dur=m=>Math.floor(m/60)+"h"+String(Math.round(m%60)).padStart(2,"0");
+const nowU=()=>{const d=new Date();return d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60;};
+const st={crew:LS.get("crew",4),turns:LS.get("turns",1),first:LS.get("first","B"),ord:LS.get("ord",["CA","FO1","FO2"])};
+function ofp(){try{const t=(typeof OFP!=="undefined"&&OFP&&OFP.text)||"";if(!t||typeof parseOffline!=="function")return null;const R=parseOffline(t);
+  const std=hm(R.std),et=hm(R.et);if(!isFinite(std)||!isFinite(et))return null;return {to:std+20,ld:std+20+et,R};}catch(e){return null;}}
+function pills(id,val,cb){const p=$r(id);p.querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.v==String(val)));b.onclick=()=>{cb(b.dataset.v);calc();};});}
+function anchor(to){const a=LS.get("anc",null);if(a&&a.to===to)return a.ts;
+  const d=new Date(),b=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())+((to%1440)+1440)%1440*60000;let best=b;
+  for(const k of [-1,1]){const c=b+k*864e5;if(Math.abs(c-Date.now())<Math.abs(best-Date.now()))best=c;}
+  LS.set("anc",{to,ts:best});return best;}
+function setAnchorDate(to,dd){const M="JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC";const m=/^(\d{2})([A-Z]{3})$/.exec(dd||"");if(!m)return;const mo=M.indexOf(m[2])/3;if(mo<0)return;
+  const y=new Date().getUTCFullYear();LS.set("anc",{to,ts:Date.UTC(y,mo,+m[1])+((to%1440)+1440)%1440*60000});}
+function plan(){
+  let to=hm($r("rqTo").value),ld=hm($r("rqLd").value);if(!isFinite(to)||!isFinite(ld))return null;if(ld<=to)ld+=1440;
+  const a=hm($r("rqA").value)||0,b=hm($r("rqB").value)||0,h=hm($r("rqH").value)||0;
+  const ws=to+a,we=ld-b;let who=[];
+  if(st.crew==3)who=st.ord.map(x=>({CA:"Comandante",FO1:"First Officer 1",FO2:"First Officer 2"}[x]||x));
+  else{const A="Equipaggio A (CA1 + FO1, decollo)",B="Equipaggio B (CA2 + FO2, rinforzo)";const seq=st.first==="A"?[A,B]:[B,A];who=st.turns==2?[...seq,...seq]:seq;}
+  const n=who.length,len=Math.floor((we-ws-(n-1)*h)/n);const sl=[];let t=ws;
+  for(let i=0;i<n;i++){sl.push({who:who[i],from:t,to:t+len,len});t+=len+h;}
+  return {to,ld,ws,we,len,sl,h};}
+function calc(){
+  pills("rqCrew",st.crew,v=>{st.crew=+v;LS.set("crew",st.crew);});pills("rqTurns",st.turns,v=>{st.turns=+v;LS.set("turns",st.turns);});pills("rqFirst",st.first,v=>{st.first=v;LS.set("first",v);});
+  $r("rq4").hidden=st.crew!=4;$r("rq3").hidden=st.crew!=3;
+  $r("rqOrd").innerHTML=st.ord.map((x,i)=>`<button data-i="${i}">${i+1}. ${x}</button>`).join("");
+  $r("rqOrd").querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i>0){const o=st.ord;[o[i-1],o[i]]=[o[i],o[i-1]];LS.set("ord",o);calc();}});
+  LS.set("to",$r("rqTo").value);LS.set("ld",$r("rqLd").value);LS.set("m",[$r("rqA").value,$r("rqB").value,$r("rqH").value]);
+  const P=plan();const out=$r("rqOut");
+  if(!P){out.innerHTML="<p class='note'>Scrivi decollo e atterraggio (es. 23:25 e 15:50).</p>";return;}
+  if(P.len<30){out.innerHTML=`<p class="err">Tempo disponibile troppo corto (${dur(Math.max(0,P.len))} a turno): rivedi orari o margini.</p>`;return;}
+  const n=P.to+(Date.now()-anchor(P.to))/60000;
+  const cur=P.sl.find(s=>n>=s.from&&n<s.to),next=P.sl.find(s=>s.from>n);
+  const dxb=m=>fmt(m+240);
+  out.innerHTML=`<p class="note">Tempo per il riposo: ${fmt(P.ws)}–${fmt(P.we)}Z (${dur(P.we-P.ws)}), <b>${P.sl.length} turni da ${dur(P.len)}</b>, ${P.h?dur(P.h)+" di passaggio consegne tra un turno e l'altro":"senza passaggio consegne"}.</p>`+
+   `<div class="rq-slots">${P.sl.map((s,i)=>`<div class="rq-slot${s===cur?" now":""}"><div class="s">Turno ${i+1}</div><div class="who">${s.who}</div><div class="t">${fmt(s.from)}–${fmt(s.to)}Z</div><div class="s">${dur(s.len)} · ora Dubai ${dxb(s.from)}–${dxb(s.to)}</div></div>`).join("")}</div>`+
+   (cur?`<div class="rq-now">Ora riposa: ${cur.who} · sveglia alle ${fmt(cur.to)}Z (tra ${dur(cur.to-n)})</div>`:next?`<div class="rq-now">Prossimo turno: ${next.who} alle ${fmt(next.from)}Z (tra ${dur(next.from-n)})</div>`:"");
+}
+function text(){const P=plan();if(!P)return "";return `Riposo equipaggio di condotta (UTC)\nDecollo ${fmt(P.to)}Z · atterraggio ${fmt(P.ld)}Z\n`+P.sl.map((s,i)=>`${i+1}. ${s.who}: ${fmt(s.from)}–${fmt(s.to)}Z (Dubai ${fmt(s.from+240)}–${fmt(s.to+240)})`).join("\n")+`\nSveglia 10 min prima della fine di ogni turno.`;}
+function ics(){const P=plan();if(!P)return;const a0=anchor(P.to);const n=P.to+(Date.now()-a0)/60000;const z=m=>{const t=new Date(a0+(m-P.to)*60000);return t.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");};
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//EK Prep//Riposo//IT"];
+  P.sl.forEach((s,i)=>{L.push("BEGIN:VEVENT","UID:ekrest-"+i+"-"+Date.now()+"@ekprep","DTSTAMP:"+z(n),"DTSTART:"+z(s.from),"DTEND:"+z(s.to),"SUMMARY:Riposo "+(i+1)+": "+s.who,
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Sveglia "+s.who,"TRIGGER;RELATED=END:-PT10M","END:VALARM","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Inizio riposo "+s.who,"TRIGGER:PT0M","END:VALARM","END:VEVENT");});
+  L.push("END:VCALENDAR");const txt=L.join("\r\n"),name="Riposo_in_volo.ics";
+  (async()=>{try{if(window.claude&&claude.use){const dl=await claude.use("downloads");if(dl){await dl.save({filename:name,data:new Blob([txt],{type:"text/calendar"})});return;}}}catch(e){}
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/calendar"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);})();
+  $r("rqMsg").textContent="Apri il file e aggiungilo al Calendario: avvisa all'inizio di ogni turno e 10 minuti prima della sveglia.";}
+function toFdp(){const P=plan();if(!P)return;const set=(id,v)=>{const e=$r(id);if(e){e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));}};
+  try{const o=ofp();if(o&&typeof fdpFromOfp==="function")fdpFromOfp();}catch(e){}
+  const btn=document.querySelector('#fmode [data-v="act"]');btn&&btn.click();
+  set("ato",fmt(P.to));set("aeta",fmt(P.ld));set("ahand",$r("rqH").value);set("aaft",$r("rqA").value);set("abef",$r("rqB").value);
+  try{typeof actCalc==="function"&&actCalc();}catch(e){}const o=$r("fd-act");o&&o.scrollIntoView({block:"start"});
+  $r("rqMsg").textContent="Orari copiati nel calcolo completo (In volo · orari reali): lì vedi FDP massimo e margine.";}
+function fill(){const o=ofp();if(o){const key=(o.R.flight||"")+(o.R.date||"")+o.R.std;if(LS.get("ofpKey","")!==key){LS.set("ofpKey",key);$r("rqTo").value=fmt(o.to);setAnchorDate(o.to%1440,o.R.date);$r("rqLd").value=fmt(o.ld);}else if(!$r("rqTo").value){$r("rqTo").value=LS.get("to","")||fmt(o.to);$r("rqLd").value=LS.get("ld","")||fmt(o.ld);}
+    }if(o){$r("rqSrc").textContent=`Dall'OFP ${o.R.flight||""} ${o.R.dep||""}–${o.R.dest||""}: decollo stimato STD+20 min, atterraggio + ET ${o.R.et}. Correggi con gli orari reali.`;}
+  if(!o){$r("rqTo").value=$r("rqTo").value||LS.get("to","");$r("rqLd").value=$r("rqLd").value||LS.get("ld","");}
+  const m=LS.get("m",null);if(m){$r("rqA").value=m[0];$r("rqB").value=m[1];$r("rqH").value=m[2];}calc();}
+function wire(){const pane=$r("pane-fdp"),box=$r("rqBox");if(!pane||!box)return;const anchor=pane.querySelector("#fmode");pane.insertBefore(box,anchor||pane.firstChild);
+  ["rqTo","rqLd","rqA","rqB","rqH"].forEach(id=>$r(id).addEventListener("input",()=>{calc();}));
+  $r("rqNow").onclick=()=>{$r("rqTo").value=fmt(nowU());LS.set("anc",{to:hm($r("rqTo").value),ts:Date.now()});calc();};
+  $r("rqCopy").onclick=async()=>{const t=text();try{await navigator.clipboard.writeText(t);$r("rqMsg").textContent="Copiato: incollalo nel messaggio al Purser.";}catch(e){$r("rqMsg").textContent=t;}};
+  $r("rqIcs").onclick=ics;$r("rqFdp").onclick=toFdp;
+  const t=$r("tab-fdp");t&&t.addEventListener("click",()=>setTimeout(fill,50));
+  setInterval(()=>{if(!pane.hidden&&document.visibilityState==="visible")calc();},30000);fill();}
+window.EKRest={calc,plan,fill};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
+})();
 })();
