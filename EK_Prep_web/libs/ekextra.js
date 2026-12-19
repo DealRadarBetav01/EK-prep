@@ -152,19 +152,24 @@ function prevPrayer(pos,t,o){ // which prayer is in force at t (scan back up to 
 function geoApts(){const base=(window.EKGEO||"");if(window.__prGeo)return Promise.resolve(window.__prGeo);
   return fetch(base+"geo.json").then(r=>r.ok?r.json():{}).then(j=>(window.__prGeo=(j&&j.apts)||{})).catch(()=>({}));}
 const MON={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
-async function flight(){
-  if(typeof OFP==="undefined"||!OFP||!OFP.text)return null;const t=OFP.text;
+/* plan = only what prayer needs (route points, airports, times); kept in localStorage so an iOS reload does not lose it */
+function planFromText(){if(typeof OFP==="undefined"||!OFP)return null;if(OFP.pray&&OFP.pray.W)return OFP.pray;if(!OFP.text)return null;const t=OFP.text;
   const R=typeof parseOffline==="function"?(()=>{try{return parseOffline(t);}catch(e){return {};}})():{};
   const m=window.RouteMap?RouteMap.parse(t):{route:[]};
-  const dep=R.dep||m.dep,dest=R.dest||m.dest,apts=await geoApts(),A=Object.assign({},apts,OFP.apt||{});
-  const ll=c=>A[c]?{lat:A[c][0],lon:A[c][1]}:null;
-  const W=[];if(ll(dep))W.push(ll(dep));(m.route||[]).forEach(p=>{if(isFinite(p.lat)&&isFinite(p.lon))W.push({lat:p.lat,lon:p.lon});});if(ll(dest))W.push(ll(dest));
-  if(W.length<2)return null;
+  return {t:t.length,dep:R.dep||m.dep,dest:R.dest||m.dest,route:(m.route||[]).filter(p=>isFinite(p.lat)&&isFinite(p.lon)).map(p=>[+p.lat.toFixed(3),+p.lon.toFixed(3)]),
+    R:{flight:R.flight||"",std:R.std||"",et:R.et||"",date:R.date||"",crz:R.crz||""}};}
+async function getPlan(){let P=planFromText(),src="ofp";
+  if(P&&!P.W){const apts=await geoApts(),A=Object.assign({},apts,(typeof OFP!=="undefined"&&OFP&&OFP.apt)||{});const ll=c=>A[c]?{lat:A[c][0],lon:A[c][1]}:null;
+    const W=[];if(ll(P.dep))W.push(ll(P.dep));P.route.forEach(x=>W.push({lat:x[0],lon:x[1]}));if(ll(P.dest))W.push(ll(P.dest));P={dep:P.dep,dest:P.dest,R:P.R,W};}
+  if(P&&P.W&&P.W.length>=2){const old=LS.get("plan",null);const k=x=>x?[x.R&&x.R.flight,x.R&&x.R.date,x.dep,x.dest].join("|"):"";
+    if(old&&k(old)!==k(P)){LS.set("to","");$p("prTO").value="";}LS.set("plan",Object.assign({},P,{saved:Date.now()}));return {P,src};}
+  const S=LS.get("plan",null);if(S&&S.W&&S.W.length>=2&&Date.now()-(S.saved||0)<4*864e5)return {P:S,src:"saved"};return null;}
+async function flight(){const g=await getPlan();if(!g)return null;const P=g.P,W=P.W,dep=P.dep,dest=P.dest,R=P.R||{};
   const hm=s=>{const x=/^(\d{2}):?(\d{2})$/.exec(s||"");return x?(+x[1])*60+(+x[2]):NaN;};
   // date: OFP header (e.g. 10DEC); else today UTC
   const now=new Date();let y=now.getUTCFullYear(),mo=now.getUTCMonth(),d=now.getUTCDate();
   const dm=/^(\d{2})([A-Z]{3})$/.exec(R.date||"");if(dm&&MON[dm[2]]!=null){d=+dm[1];mo=MON[dm[2]];if(mo<now.getUTCMonth()-6)y++;if(mo>now.getUTCMonth()+6)y--;}
-  const std=hm(R.std),et=hm(R.et);if(!isFinite(std)||!isFinite(et))return {W,dep,dest,R,noTimes:true};
+  const std=hm(R.std),et=hm(R.et);if(!isFinite(std)||!isFinite(et))return {W,dep,dest,R,noTimes:true,src:g.src};
   const offb=Date.UTC(y,mo,d,0,std);const toMan=hm($p("prTO").value);
   let to=offb+20*6e4;if(isFinite(toMan)){to=Date.UTC(y,mo,d,0,toMan);if(to<offb-6*36e5)to+=864e5;}
   const ldg=to+et*6e4;const fl=+(String(R.crz||"").match(/\d{3}/)||[370])[0]*100||37000;
@@ -173,11 +178,12 @@ async function flight(){
     const fr=seg[i]?dist/seg[i]:0,p=gci(W[i],W[i+1],fr),q=gci(W[i],W[i+1],Math.min(1,fr+0.02));
     const ft=tt<=to||tt>=ldg?0:Math.min(fl,fl*Math.min((tt-to)/(25*6e4),(ldg-tt)/(30*6e4)));
     return {lat:p.lat,lon:p.lon,ft,trk:brg(p,q)};};
-  return {W,dep,dest,R,offb,to,ldg,pos,fl};
+  const res={W,dep,dest,R,offb,to,ldg,pos,fl,src:g.src};if(g.src==='saved'&&Date.now()>ldg+18*36e5)return null;return res;
 }
 
 /* ---------- state + render ---------- */
 let FL=null,GPS=null,watchId=null,ALERT=LS.get("alert",false),lastFired=LS.get("fired",{}),audio=null;
+(()=>{const lim=Date.now()/6e4-3*1440;let ch=0;for(const k in lastFired){const m=+(k.split("@")[1]||0);if(m<lim){delete lastFired[k];ch=1;}}if(ch)LS.set("fired",lastFired);})();
 function opts(){const m=METHODS[$p("prMethod").value]||METHODS.uq;return Object.assign({asr:+$p("prAsr").value||1},m);}
 const z=t=>new Date(t).toISOString().slice(11,16)+"Z";
 const dxb=t=>new Date(t+4*36e5).toISOString().slice(11,16);
@@ -215,7 +221,7 @@ function render(){
     ev.map((e,i)=>{const nxt=ev.slice(i+1).find(x=>x.k!==e.k);const fly=e.t>FL.to&&e.t<FL.ldg;const p=e.p;const r=isFinite(p.trk)&&fly?rel(p,p.trk):null;
       const where=e.t<=FL.to?(FL.dep||"DEP"):e.t>=FL.ldg?(FL.dest||"DEST"):fmtLL(p);
       return `<tr${i===nowRow?' class="now"':""}><td class="${fly?"inflt":""}">${NAMES[e.k]}${fly?" ✈":""}</td><td>${z(e.t)}</td><td>${dxb(e.t)}</td><td>${lt(e.t,p.lon)}</td><td>${where}</td><td>${p.ft?"FL"+Math.round(p.ft/100):"suolo"}</td><td>${r==null?"—":clock(r)+" ("+(r<0?"sx ":"dx ")+Math.abs(r).toFixed(0)+"°)"}</td><td>${nxt&&e.k!=="sunrise"?z(nxt.t):"—"}</td></tr>`;}).join("")+
-    `</tbody></table><p class="note">Volo ${FL.R.flight||""} ${FL.dep}→${FL.dest} · decollo ${z(FL.to)}${$p("prTO").value?"":" (stimato: STD + 20 min)"} · atterraggio ${z(FL.ldg)} · rotta da OFP, FL${Math.round(FL.fl/100)}. ✈ = in volo. Locale ≈ = ora solare dal meridiano, non il fuso ufficiale.</p>`;}
+    `</tbody></table><p class="note">Volo ${FL.R.flight||""} ${FL.dep}→${FL.dest} · decollo ${z(FL.to)}${$p("prTO").value?"":" (stimato: STD + 20 min)"} · atterraggio ${z(FL.ldg)} · rotta da OFP${FL.src==='saved'?' (salvata in memoria)':''}, FL${Math.round(FL.fl/100)}. ✈ = in volo. Locale ≈ = ora solare dal meridiano, non il fuso ufficiale.</p>`;}
   else if(FL&&FL.noTimes)$p("prTable").innerHTML=`<p class="note">OFP senza STD/ET leggibili: inserisci il decollo effettivo.</p>`;
   checkAlert(now,ev);
 }
@@ -275,7 +281,7 @@ function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&ALERT)refresh();});
   refresh();
 }
-window.EKPray={events,sunPos,brg,flight,refresh,KAABA};
+window.EKPray={events,sunPos,brg,flight,refresh,KAABA,planAsync:async()=>{const g=await getPlan();return g&&g.src==='ofp'?g.P:null;}};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
 /* ---- airport.html ---- */
