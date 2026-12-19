@@ -755,8 +755,8 @@ const EN=()=>!!(window.EKI18N&&EKI18N.lang==="en");
 const T=(it,en)=>EN()?en:it;
 const LS={get(k,d){try{const v=localStorage.getItem("ekck."+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("ekck."+k,JSON.stringify(v));}catch(e){}}};
 const ready=()=>typeof KB!=="undefined"&&KB.ready&&KB.byId;
-const SYS=[{id:"elec",n:"ELEC"},{id:"fuel",n:"FUEL"},{id:"fire",n:"FIRE"},{id:"bleed",n:"BLEED / PRESS",soon:1},{id:"hyd",n:"HYD / F/CTL / BRAKES",soon:1},{id:"aice",n:"ANTI ICE / ENG",soon:1}];
-const LC={FAULT:"#ffb000",DISCH:"#ffb000",OFF:"#f4f4f4",ON:"#5ec8ff",MAN:"#f4f4f4",DISC:"#f4f4f4",SQUIB:"#f4f4f4",OPEN:"#3ddc84",AVAIL:"#3ddc84",FIRE:"#ff3b30",SMOKE:"#ff3b30","1":"#ffb000","2":"#ffb000"};
+const SYS=[{id:"elec",n:"ELEC"},{id:"fuel",n:"FUEL"},{id:"fire",n:"FIRE"},{id:"gear",n:"L/G"},{id:"bleed",n:"BLEED / PRESS",soon:1},{id:"hyd",n:"HYD / F/CTL",soon:1},{id:"aice",n:"ANTI ICE / ENG",soon:1}];
+const LC={FAULT:"#ffb000",DISCH:"#ffb000",OFF:"#f4f4f4",ON:"#5ec8ff",MAN:"#f4f4f4",DISC:"#f4f4f4",SQUIB:"#f4f4f4",OPEN:"#3ddc84",AVAIL:"#3ddc84",FIRE:"#ff3b30",SMOKE:"#ff3b30",HOT:"#ffb000",ARMED:"#3ddc84","RED ARROW":"#ff3b30","1":"#ffb000","2":"#ffb000"};
 /* panel layouts (own drawing, laid out like the overhead): blocks > groups > rows of [cardId, panel label, opts g=guard f=big fire l=light only, full name] */
 const LAY={
  elec:[{t:"ELEC",g:[
@@ -773,6 +773,9 @@ const LAY={
    {h:"L TK",r:[[["lmain","MAIN","","L TK MAIN"],["lstby","STBY","","L TK STBY"]]]},
    {h:"R TK",r:[[["rstby","STBY","","R TK STBY"],["rmain","MAIN","","R TK MAIN"]]]},
    {h:"XFR",r:[[["lxfr","L","","L TK XFR"],["rxfr","R","","R TK XFR"]]]}]}],
+ gear:[{t:"L/G",g:[{h:"BRAKE",r:[[["brkfan","BRK FAN","","BRK FAN"],["antiskid","ANTI SKID","","ANTI SKID"],["abrk","A/BRK","","A/BRK"]]]},
+   {h:"L/G",r:[[["lglever","LEVER","","L/G LEVER"]]]}]},
+  {t:"PEDESTAL",g:[{h:"PARK BRK",r:[[["parkbrk","PULL & TURN","","PARK BRK"],["accu","ACCU REINFLATE","","ACCU REINFLATE"]]]},{h:"L/G GRVTY EXTN",r:[[["grvty","GRVTY","g","L/G GRVTY EXTN"]]]}]}],
  fire:[{t:"FIRE",g:[
    {h:"ENG 1",r:[[["eng1fire","","gf","ENG 1 FIRE"]],[["agent","AGENT 1","","ENG 1 AGENT 1"],["agent","AGENT 2","","ENG 1 AGENT 2"]]]},
    {h:"APU",r:[[["apufire","","gf","APU FIRE"]],[["agent","AGENT","","APU AGENT"]]]},
@@ -799,6 +802,10 @@ const SV={
    ["lxfr","XFR",235,70,"s"],["rxfr","XFR",485,70,"s"],["xf","X-FEED A/B",360,225],["eng1","ENG 1",120,295],["eng2","ENG 2",600,295]],
   l:[["lwing","lmain"],["lwing","lstby"],["ctr","ctrl"],["ctr","ctrr"],["rwing","rstby"],["rwing","rmain"],["lwing","lxfr"],["lxfr","ctr"],["ctr","rxfr"],["rxfr","rwing"],
    ["lmain","eng1"],["lstby","eng1"],["ctrl","eng1"],["ctrr","eng2"],["rstby","eng2"],["rmain","eng2"],["eng1","xf"],["xf","eng2"]]},
+ gear:{vb:"0 0 720 380",n:[["gsys","GREEN",130,40,"w"],["ysys","YELLOW",590,40,"w"],["lgctl","L/G CTL 1/2",360,40],
+   ["mlg","MLG + DOORS",130,130],["nlg","NLG + DOORS",590,130],["nws","NWS",590,210,"s"],["aecm","AECM 1/2",360,130],["ppm","ALTN PP MLG",250,210],["ppn","ALTN PP NLG",470,210],
+   ["bctl","BRAKES CTL",360,290],["nbrk","NORM BRK",230,290],["abrk","ALTN / EMER",490,290],["accg","ACCU G",90,340,"s"],["accy","ACCU Y",630,340,"s"],["brk","BRAKES (Y fwd / G aft)",360,355,"w"]],
+  l:[["gsys","mlg"],["ysys","nlg"],["ysys","nws"],["lgctl","mlg"],["lgctl","nlg"],["aecm","ppm"],["aecm","ppn"],["ppm","mlg"],["ppn","nlg"],["gsys","nbrk"],["ysys","nbrk"],["nbrk","brk"],["gsys","accg"],["ysys","accy"],["accg","abrk"],["accy","abrk"],["abrk","brk"],["bctl","nbrk"],["bctl","abrk"]]},
  fire:{vb:"0 0 720 330",n:[["eng1","ENG 1",120,60,"w"],["apu","APU",360,60,"w"],["eng2","ENG 2",600,60,"w"],
    ["loops1","LOOP A + B",120,130],["loops2","LOOP A + B",600,130],["btl1","BTL 1",80,200,"c"],["btl2","BTL 2",160,200,"c"],["btl1","BTL 1",560,200,"c"],["btl2","BTL 2",640,200,"c"],["apubtl","BTL",360,130,"c"],
    ["fwd","FWD CARGO",210,290,"w"],["aft","AFT / BULK",510,290,"w"],["div","DIVERTER",360,235],["cbtl1","CARGO BTL 1",300,170,"c"],["cbtl2","CARGO BTL 2",420,170,"c"]],
@@ -826,11 +833,11 @@ function renderPanel(d){const lay=LAY[S.sys]||[];let h="",k=0;
   h+=`<p class="ck-disc" style="color:#d5dade">${E(T("Ricostruzione disegnata da Claude (non foto Airbus): posizioni indicative, fa fede l'FCOM DSC.","Drawing by Claude (not an Airbus photo): positions indicative, FCOM DSC prevails."))}</p>`;
   $k("ckPanel").innerHTML=h;}
 function renderPhotos(d){const figs=(IMG&&IMG[S.sys])||[];let h="",k=0;
-  for(const F of figs){h+=`<div class="ck-fig"><h4><span>${E(F.t)}</span>${KB.byId.has(F.ref)?`<button class="idlink" data-open="${E(F.ref)}">FCOM</button>`:""}</h4><div class="ck-ph" style="max-width:${Math.round(F.w*1.1)}px"><img src="${F.img}" alt="${E(F.t)}" width="${F.w}" height="${F.h}" draggable="false">`;
+  for(const F of figs){h+=`<div class="ck-fig"><h4><span>${E(F.t)}</span>${KB.byId.has(F.ref)?`<button class="idlink" data-open="${E(F.ref)}">FCOM</button>`:""}</h4><div class="ck-ph" style="max-width:${Math.round(Math.min(F.w*1.1,F.w*900/F.h))}px"><img src="${F.img}" alt="${E(F.t)}" width="${F.w}" height="${F.h}" draggable="false">`;
     for(const [id,x,y,w,hh,lab] of F.hot){const pb="ph:"+S.sys+":"+(k++);const lit=S.lit[pb]||"";
       h+=`<button type="button" class="ck-hs" data-b="${E(id)}" data-pb="${pb}" aria-label="${E(lab)}" aria-pressed="${S.btn&&S.btn.pb===pb}" style="left:${(x/F.w*100).toFixed(2)}%;top:${(y/F.h*100).toFixed(2)}%;width:${(w/F.w*100).toFixed(2)}%;height:${(hh/F.h*100).toFixed(2)}%">${lit?`<i style="--lc:${LC[lit]||"#f4f4f4"}">${E(lit)}</i>`:""}</button>`;}
     h+=`</div></div>`;}
-  h+=`<p class="ck-src">${E(T("Figure dall'FCOM A350 (DocuNet), solo nella tua biblioteca privata. Tocca un pulsante sulla figura.","Figures from the A350 FCOM (DocuNet), only in your private library. Tap a pushbutton on the figure."))}</p>`;
+  h+=`<p class="ck-src">${E(T("Figure da DocuNet (FCOM A350 / A350-900 Flight Deck Panels), solo nella tua biblioteca privata. Tocca un pulsante sulla figura.","Figures from DocuNet (A350 FCOM / A350-900 Flight Deck Panels), only in your private library. Tap a pushbutton on the figure."))}</p>`;
   $k("ckPhotos").innerHTML=h;}
 function cropHtml(r,id,filter){const [rx,ry,rw,rh]=r;let h=`<div class="ck-crop" style="aspect-ratio:${rw}/${rh};max-width:${Math.round(rw*1.1)}px"><img src="${OH.img}" alt="" style="width:${(OH.w/rw*100).toFixed(3)}%;left:${(-rx/rw*100).toFixed(3)}%;top:${(-ry/rh*100).toFixed(3)}%">`;
   OH.hot.forEach(([b,x,y,w,hh,lab],i)=>{if(x+w<rx||x>rx+rw||y+hh<ry||y>ry+rh)return;if(filter&&!filter(b))return;const pb="oh:"+i;const lit=S.lit[pb]||"";
@@ -841,8 +848,8 @@ function renderOH(d){const V=(OH.views||{})[S.sys]||[];let h="";
   h+=`<div class="ck-fig"><h4><span>${E(T("OVERHEAD INTERO","FULL OVERHEAD"))}</span><button type="button" class="idlink" data-full="1">${E(S.full?T("chiudi","close"):T("apri","open"))}</button></h4>${S.full?`<div class="ck-full">${cropHtml([0,0,OH.w,OH.h])}</div><p class="ck-src" style="color:#e6eaee">${E(T("Scorri per muoverti; pizzica per ingrandire. Pulsanti toccabili: ELEC, FUEL, FIRE, EMER ELEC PWR, CARGO SMOKE.","Scroll to move; pinch to zoom. Tappable: ELEC, FUEL, FIRE, EMER ELEC PWR, CARGO SMOKE."))}</p>`:""}</div>`;
   h+=`<p class="ck-src">${E(T("Overhead reale dalla tavola A350-900 Flight Deck Panels (DocuNet), solo nella tua biblioteca privata. Tocca un pulsante.","Real overhead from the A350-900 Flight Deck Panels sheet (DocuNet), only in your private library. Tap a pushbutton."))}</p>`;
   $k("ckPhotos").innerHTML=h;}
-function renderLeft(d){const hasF=!!(IMG&&IMG[S.sys]&&IMG[S.sys].length),hasO=!!OH;let m=S.mode;if(m==="oh"&&!hasO)m=hasF?"photo":"draw";if(m==="photo"&&!hasF)m=hasO?"oh":"draw";
-  const opts=[...(hasO?[["oh","Overhead"]]:[]),...(hasF?[["photo",T("Figura FCOM","FCOM figure")]]:[]),["draw",T("Disegno","Drawing")]];
+function renderLeft(d){const hasF=!!(IMG&&IMG[S.sys]&&IMG[S.sys].length),hasO=!!(OH&&OH.views&&OH.views[S.sys]);let m=S.mode;if(m==="oh"&&!hasO)m=hasF?"photo":"draw";if(m==="photo"&&!hasF)m=hasO?"oh":"draw";
+  const opts=[...(hasO?[["oh","Overhead"]]:[]),...(hasF?[["photo",S.sys==="gear"?T("Figura","Figure"):T("Figura FCOM","FCOM figure")]]:[]),["draw",T("Disegno","Drawing")]];
   $k("ckMode").hidden=opts.length<2;$k("ckMode").innerHTML=opts.map(([k,l])=>`<button type="button" data-mode="${k}" aria-pressed="${m===k}">${E(l)}</button>`).join("");
   $k("ckPhotos").hidden=m==="draw";const wr=$k("ckPanel").closest(".ck-wrap");if(wr)wr.classList.toggle("oh",m==="oh");$k("ckPanel").hidden=m!=="draw";if(m==="oh")renderOH(d);else if(m==="photo")renderPhotos(d);else renderPanel(d);}
 function renderCard(d){const c=$k("ckCard");if(!S.btn){c.innerHTML=`<h3>${E(L(d.title))}</h3><p>${E(T("Tocca un pulsante del pannello: vedi cosa fa, le luci, cosa succede in avaria e l'ECAM, e dove sta sullo schema sotto.","Tap a pushbutton on the panel: you see what it does, its lights, what happens in a failure and the ECAM, and where it sits on the schematic below."))}</p>`;return;}
@@ -868,12 +875,12 @@ function paint(d){const svg=$k("ckSvg").querySelector("svg");if(!svg)return;cons
   $k("ckScen").innerHTML=(d.scenarios||[]).map(x=>`<button type="button" data-sc="${E(x.id)}" aria-pressed="${x.id===S.scen}">${E(L(x).t)}</button>`).join("");
   $k("ckScenTxt").textContent=sc?L(sc).d:T("Scegli uno scenario: lo schema mostra cosa resta alimentato (verde) e cosa si perde (arancione).","Pick a scenario: the schematic shows what stays powered (green) and what is lost (amber).");
   $k("ckLeg").innerHTML=T(`<b class="g">verde</b> alimentato / in funzione · <b class="a">arancione</b> perso / inop · <b class="b">azzurro</b> pulsante selezionato`,`<b class="g">green</b> powered / working · <b class="a">amber</b> lost / inop · <b class="b">blue</b> selected pushbutton`);}
-function renderQuiz(d){const q=d.quiz||[];$k("ckQuiz").innerHTML=`<h3 style="margin:0 0 6px;font:700 1.1rem var(--f-display)">${E(T("Domande da TRE","TRE questions"))} · ${E(S.sys.toUpperCase())}</h3>`+
+function renderQuiz(d){const q=d.quiz||[];$k("ckQuiz").innerHTML=`<h3 style="margin:0 0 6px;font:700 1.1rem var(--f-display)">${E(T("Domande da TRE","TRE questions"))} · ${E((SYS.find(x=>x.id===S.sys)||{}).n||S.sys.toUpperCase())}</h3>`+
   q.map((o,i)=>{const x=EN()?o.en:o.it;const r=KB.byId.has(x.r)?` <button class="idlink" data-open="${E(x.r)}">FCOM</button>`:"";
    return `<div class="ck-q"><p class="qtext">${i+1}. ${E(x.q)}</p><button type="button" class="btn sm" data-qa="${i}">${E(T("Risposta","Answer"))}</button><p class="ans" hidden id="ckA${i}">${E(x.a)}${r}</p></div>`;}).join("");}
 async function render(){const sb=$k("ckSys");sb.innerHTML=SYS.map(s=>`<button type="button" data-s="${s.id}" aria-pressed="${s.id===S.sys}"${s.soon?" disabled":""}>${E(s.n)}${s.soon?" · "+E(T("dopo il volo","after the flight")):""}</button>`).join("");
   const d=await load(S.sys);
-  $k("ckFoot").textContent=T("Disegno schematico preparato da Claude dall'FCOM (DSC-24, DSC-26, DSC-28, ECAM ELEC/FUEL/FIRE): non è il pannello reale e fa fede l'FCOM.","Schematic drawing prepared by Claude from the FCOM (DSC-24, DSC-26, DSC-28, ELEC/FUEL/FIRE ECAM): not the real panel, the FCOM prevails.");
+  $k("ckFoot").textContent=T("Disegno schematico preparato da Claude dall'FCOM (DSC-24, DSC-26, DSC-28, DSC-32, ECAM ELEC/FUEL/FIRE/L/G/BRAKES): non è il pannello reale e fa fede l'FCOM.","Schematic drawing prepared by Claude from the FCOM (DSC-24, DSC-26, DSC-28, DSC-32, ELEC/FUEL/FIRE/L/G/BRAKES ECAM): not the real panel, the FCOM prevails.");
   if(!d){$k("ckIntro").textContent=T("Carica la biblioteca aggiornata (EK_biblioteca.ekb, 19 Dec 2026 o dopo) per avere i contenuti della scheda Cockpit.","Load the updated library (EK_biblioteca.ekb, 19 Dec 2026 or later) to get the Cockpit content.");
     ["ckPanel","ckPhotos","ckCard","ckSvg","ckScen","ckQuiz"].forEach(i=>$k(i).innerHTML="");$k("ckMode").hidden=true;$k("ckScenTxt").textContent="";$k("ckLeg").textContent="";return;}
   await loadImg();await loadOH();$k("ckIntro").textContent=L(d.intro);renderLeft(d);renderCard(d);$k("ckSvg").innerHTML=svgHtml(S.sys);paint(d);renderQuiz(d);}
