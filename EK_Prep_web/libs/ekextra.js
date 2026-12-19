@@ -979,4 +979,53 @@ function wire(){const hd=document.querySelector("header");if(!hd||document.getEl
 apply();
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
+/* ---- check.html ---- */
+var st=document.createElement("style");st.textContent="\n.ckbtn{border:1px solid var(--line);border-radius:999px;background:var(--sheet);color:var(--ink);font:700 .9rem var(--f-body);padding:7px 14px;min-height:36px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}\n.ckbtn .dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}\n.ckbtn .dot.ok{background:#1e9e57}.ckbtn .dot.warn{background:#e08a00}.ckbtn .dot.bad{background:#d0342c}\n#pfPanel{position:fixed;inset:0;z-index:120;background:rgba(10,14,22,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 40px) 12px 20px}\n#pfPanel .box{background:var(--sheet);color:var(--ink);border-radius:16px;max-width:620px;width:100%;max-height:calc(100vh - 80px);overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}\n#pfPanel h3{margin:0 0 4px;font:700 1.25rem var(--f-display)}\n#pfPanel .row{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line)}\n#pfPanel .row:first-of-type{border-top:0}\n#pfPanel .ic{font-size:1.15rem;line-height:1.3}\n#pfPanel .row b{display:block}\n#pfPanel .row span{color:var(--muted);font-size:.9rem}\n#pfPanel .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}\n";document.head.appendChild(st);
+(function(){
+"use strict";
+const EN=()=>!!(window.EKI18N&&EKI18N.lang==="en");const T=(it,en)=>EN()?en:it;
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const J=(k)=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}};
+const ago=t=>{const h=(Date.now()-t)/36e5;return h<1?T("meno di un'ora fa","less than an hour ago"):h<48?T(`${Math.round(h)} h fa`,`${Math.round(h)} h ago`):T(`${Math.round(h/24)} giorni fa`,`${Math.round(h/24)} days ago`);};
+async function checks(){const R=[];const add=(st,t,d)=>R.push({st,t,d});
+  // 1 app version / update waiting
+  const upd=!!document.getElementById("ekb-upd");const v=String(window.EKVER||"");const vv=v.replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)$/,"$3/$2 $4:$5");
+  add(upd?"warn":"ok",T("App","App"),upd?T(`Versione ${vv}: c'è una versione nuova da installare (tocca il pulsante in basso).`,`Version ${vv}: a new version is waiting (tap the button at the bottom).`):T(`Versione ${vv} installata.`,`Version ${vv} installed.`));
+  // 2 offline cache
+  try{const ks=window.caches?await caches.keys():[];const ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+    const ok=ks.some(k=>k.indexOf(v)>=0);add(ok&&ctl?"ok":"bad",T("Funziona offline","Works offline"),ok&&ctl?T("L'app è salvata sul dispositivo.","The app is stored on the device."):T("L'app non risulta salvata per l'uso offline: aprila una volta con la rete e attendi qualche secondo.","The app is not stored for offline use: open it once online and wait a few seconds."));}catch(e){add("warn",T("Funziona offline","Works offline"),T("Non riesco a verificarlo.","Cannot check."));}
+  // 3 library
+  const kb=typeof KB!=="undefined"&&KB.ready&&KB.byId;const st=(document.getElementById("kbstat")||{}).innerText||"";const m=st.match(/Biblioteca del ([^\n]+?)\s*aggiorna|Library of ([^\n]+?)\s*update/i);
+  if(!kb)add("bad",T("Biblioteca","Library"),T("Non caricata: carica EK_biblioteca.ekb.","Not loaded: load EK_biblioteca.ekb."));
+  else{const miss=[["cockpit:oh","overhead"],["cockpit:gear","L/G"],["tre:1","Briefing TRE"]].filter(([k])=>!KB.byId.has(k)).map(x=>x[1]);
+    add(miss.length?"warn":"ok",T("Biblioteca","Library"),(m?T("Del ","Built ")+(m[1]||m[2])+". ":"")+(miss.length?T("Mancano: ","Missing: ")+miss.join(", ")+T(". Carica l'ultima EK_biblioteca.ekb.",". Load the latest EK_biblioteca.ekb."):T(`${KB.index.sections.length} sezioni, Cockpit e TRE presenti.`,`${KB.index.sections.length} sections, Cockpit and TRE present.`)));}
+  // 4 briefing
+  const lb=J("ekst:lastbrief");const cur=typeof OFP!=="undefined"&&OFP;
+  if(lb&&lb.k){const t=Date.parse(lb.built);add(Date.now()-t<36e5*30?"ok":"warn",T("Briefing OFP","OFP briefing"),`${lb.flight||""} ${lb.dep}→${lb.dest} · ${T("salvato","saved")} ${ago(t)}`+(Date.now()-t<36e5*30?"":T(" (vecchio: è il volo giusto?)"," (old: is it the right flight?)")));}
+  else add(cur?"warn":"bad",T("Briefing OFP","OFP briefing"),cur?T("OFP caricato ma il briefing non è ancora salvato: fai il briefing.","OFP loaded but briefing not saved yet: run the briefing."):T("Nessun briefing salvato.","No saved briefing."));
+  // 5 prayer
+  const pl=J("ekprep-pray-plan");add(pl&&pl.W&&Date.now()-(pl.saved||0)<4*864e5?"ok":"warn",T("Preghiera","Prayer"),pl&&pl.W?`${pl.R&&pl.R.flight||""} ${pl.dep}→${pl.dest} · ${pl.W.length} ${T("punti di rotta","route points")} · ${ago(pl.saved||0)}`:T("Nessun volo salvato: carica l'OFP.","No flight saved: load the OFP."));
+  // 6 airports
+  const ap=J("ekapt.ofp");add(ap&&ap.r&&Date.now()-(ap.saved||0)<3*864e5?"ok":"warn",T("Aeroporti","Airports"),ap&&ap.r?Object.entries(ap.r).map(([k,v])=>k+" "+v).join(" · "):T("Nessun aeroporto dall'OFP: carica l'OFP.","No OFP airports: load the OFP."));
+  // 7 storage
+  try{if(navigator.storage&&navigator.storage.persisted){const p=await navigator.storage.persisted();let est="";try{const e=await navigator.storage.estimate();est=` · ${Math.round((e.usage||0)/1e6)} MB`;}catch(e){}
+    add(p?"ok":"warn",T("Memoria protetta","Protected storage"),(p?T("iOS non dovrebbe cancellare i dati dell'app.","iOS should not clear the app data."):T("Non protetta: se l'iPad ha poco spazio iOS può cancellare la biblioteca. Tieni l'app nella schermata Home e libera spazio.","Not protected: with low space iOS may clear the library. Keep the app on the Home Screen and free some space."))+est);}}catch(e){}
+  // 8 network
+  add(navigator.onLine?"ok":"warn",T("Rete","Network"),navigator.onLine?T("Online ora: buon momento per aggiornare.","Online now: good time to update."):T("Offline: va bene, tutto sopra deve essere verde.","Offline: fine, everything above should be green."));
+  return R;}
+const IC={ok:"✅",warn:"⚠️",bad:"❌"};
+async function open(){const R=await checks();let p=document.getElementById("pfPanel");if(!p){p=document.createElement("div");p.id="pfPanel";p.setAttribute("data-noi18n","");document.body.appendChild(p);p.addEventListener("click",e=>{if(e.target===p||e.target.closest("[data-pfclose]"))p.remove();else if(e.target.closest("[data-pfre]"))open();});}
+  const worst=R.some(r=>r.st==="bad")?"bad":R.some(r=>r.st==="warn")?"warn":"ok";
+  p.innerHTML=`<div class="box" role="dialog" aria-label="${E(T("Controllo pre-volo","Pre-flight check"))}"><h3>${IC[worst]} ${E(worst==="ok"?T("Pronto al volo","Ready to fly"):worst==="warn"?T("Quasi pronto","Almost ready"):T("Manca qualcosa","Something is missing"))}</h3>
+   ${R.map(r=>`<div class="row"><div class="ic">${IC[r.st]}</div><div><b>${E(r.t)}</b><span>${E(r.d)}</span></div></div>`).join("")}
+   <div class="acts"><button class="btn primary sm" data-pfre>${E(T("Ricontrolla","Check again"))}</button><button class="btn sm" data-pfclose>${E(T("Chiudi","Close"))}</button></div></div>`;
+  dot(worst);}
+function dot(w){const d=document.querySelector("#pfBtn .dot");if(d)d.className="dot "+w;}
+function wire(){const tb=document.getElementById("themebtn");if(!tb||document.getElementById("pfBtn"))return;const b=document.createElement("button");b.id="pfBtn";b.type="button";b.className="ckbtn";b.setAttribute("data-noi18n","");
+  const lab=()=>{b.innerHTML=`<span class="dot"></span>${E(T("Pronto al volo?","Ready to fly?"))}`;};lab();tb.parentNode.insertBefore(b,tb);b.addEventListener("click",open);
+  window.addEventListener("eklang",()=>{lab();checks().then(R=>dot(R.some(r=>r.st==="bad")?"bad":R.some(r=>r.st==="warn")?"warn":"ok"));});
+  setTimeout(()=>checks().then(R=>dot(R.some(r=>r.st==="bad")?"bad":R.some(r=>r.st==="warn")?"warn":"ok")),6000);}
+window.EKPreflight={open,checks};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(wire,500));else setTimeout(wire,500);
+})();
 })();
