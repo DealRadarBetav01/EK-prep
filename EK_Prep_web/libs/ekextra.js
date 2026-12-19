@@ -733,6 +733,124 @@ function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$
 window.EKConv={show:showConv};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
+/* ---- cockpit.html ---- */
+var st=document.createElement("style");st.textContent="\n#pane-cockpit .ck-sys{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}\n#pane-cockpit .ck-sys button{border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--ink);padding:9px 15px;font:700 1rem var(--f-body);cursor:pointer;min-height:44px}\n#pane-cockpit .ck-sys button[aria-pressed=true]{background:var(--navy);color:var(--sheet);border-color:var(--navy)}\n#pane-cockpit .ck-sys button:disabled{opacity:.45;cursor:default}\n.ck-intro{margin:0 0 12px;line-height:1.5;max-width:75ch}\n.ck-wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}\n@media (max-width:820px){.ck-wrap{grid-template-columns:1fr}}\n.ck-panel{background:#3b4047;border-radius:14px;padding:12px 10px 14px;box-shadow:inset 0 0 0 2px #2a2e33,0 2px 6px rgba(0,0,0,.25);color:#eef1f4;min-width:0;overflow-x:auto}\n.ck-panel h4{margin:4px 4px 8px;font:700 .8rem var(--f-mono,monospace);letter-spacing:.14em;color:#cfd6dd;text-transform:uppercase;border-bottom:1px solid #59606a;padding-bottom:4px}\n.ck-row{display:flex;flex-wrap:wrap;gap:10px 8px;justify-content:center;margin:0 0 12px}\n.ck-row.sep{border-top:1px dashed #59606a;padding-top:10px}\n.ck-pb{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:inherit;cursor:pointer;padding:2px;min-width:72px;font:inherit}\n.ck-pb .lab{font:700 .68rem/1.1 var(--f-mono,monospace);letter-spacing:.06em;color:#fff;text-align:center;max-width:86px;min-height:1.6em;display:flex;align-items:flex-end;justify-content:center}\n.ck-pb .cap{width:64px;height:54px;border-radius:6px;background:#1d2024;border:2px solid #555c66;display:grid;grid-template-rows:1fr 1fr;overflow:hidden;box-shadow:inset 0 -3px 0 rgba(0,0,0,.4)}\n.ck-pb.guard .cap{outline:3px solid #b23a2e;outline-offset:2px}\n.ck-pb .cap span{display:flex;align-items:center;justify-content:center;font:800 .62rem/1 var(--f-mono,monospace);letter-spacing:.04em;color:#4a5058;text-align:center;padding:0 2px;flex-wrap:wrap;gap:2px}\n.ck-pb .cap span:first-child{border-bottom:1px solid #2c3036}\n.ck-pb .cap i{font-style:normal}\n.ck-pb .cap i.lit{color:var(--lc);text-shadow:0 0 6px var(--lc)}\n.ck-pb[aria-pressed=true] .cap{border-color:#4fc3f7;box-shadow:0 0 0 3px rgba(79,195,247,.55)}\n.ck-pb:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}\n.ck-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--sheet);min-width:0}\n.ck-card h3{margin:0 0 6px;font:700 1.25rem var(--f-display)}\n.ck-card h5{margin:12px 0 4px;font:700 .78rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}\n.ck-card p{margin:0 0 6px;line-height:1.5}\n.ck-lights{display:flex;flex-wrap:wrap;gap:6px}\n.ck-lights button{border:1px solid var(--line);border-radius:8px;background:#1d2024;color:var(--lc);font:800 .85rem var(--f-mono,monospace);padding:8px 12px;cursor:pointer;min-height:40px}\n.ck-lights button[aria-pressed=true]{box-shadow:0 0 0 2px var(--lc);text-shadow:0 0 6px var(--lc)}\n.ck-tip{background:var(--chip);border-radius:10px;padding:10px 12px}\n.ck-refs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}\n.ck-svg{border:1px solid var(--line);border-radius:14px;background:var(--sheet);padding:10px;margin-top:14px;min-width:0}\n#ckSvg{overflow-x:auto}.ck-svg svg{width:100%;min-width:600px;height:auto;display:block}\n.ck-svg .nd rect,.ck-svg .nd circle,.ck-svg .nd path{fill:var(--sheet);stroke:var(--muted);stroke-width:1.5}\n.ck-svg .nd text{fill:var(--ink);font:700 11px var(--f-mono,monospace);text-anchor:middle;dominant-baseline:middle}\n.ck-svg .ln{stroke:var(--line);stroke-width:3;fill:none}\n.ck-svg .on rect,.ck-svg .on circle,.ck-svg .on path{stroke:#1e9e57;fill:color-mix(in srgb,#2ecc71 20%,var(--sheet));stroke-width:2.5}\n.ck-svg .off rect,.ck-svg .off circle,.ck-svg .off path{stroke:#e08a00;fill:color-mix(in srgb,#ffb000 18%,var(--sheet));stroke-width:2.5;stroke-dasharray:5 3}\n.ck-svg .ln.on{stroke:#2ecc71}\n.ck-svg .hl rect,.ck-svg .hl circle,.ck-svg .hl path{stroke:#0aa0d8;stroke-width:4;fill:color-mix(in srgb,#4fc3f7 24%,var(--sheet))}\n.ck-scen{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}\n.ck-scen button{border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--ink);padding:8px 12px;font:600 .9rem var(--f-body);cursor:pointer;min-height:40px}\n.ck-scen button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}\n.ck-legend{font-size:.82rem;color:var(--muted)}\n.ck-legend b.g{color:#1e9e57}.ck-legend b.a{color:#e08a00}.ck-legend b.b{color:#0aa0d8}\n.ck-quiz{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--sheet);margin-top:14px}\n.ck-q{border-top:1px solid var(--line);padding:10px 0}\n.ck-q:first-of-type{border-top:0}\n.ck-q .qtext{font-weight:700;margin:0 0 6px}\n.ck-q .ans{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:var(--chip)}\n.ck-note{color:var(--muted);font-size:.85rem;margin:8px 0 0}\n";document.head.appendChild(st);
+var d=document.createElement("div");d.innerHTML="<section class=\"sheet\" id=\"pane-cockpit\" hidden data-noi18n>\n  <div class=\"ck-sys\" id=\"ckSys\"></div>\n  <p class=\"ck-intro\" id=\"ckIntro\"></p>\n  <div class=\"ck-wrap\">\n    <div class=\"ck-panel\" id=\"ckPanel\"></div>\n    <div class=\"ck-card\" id=\"ckCard\"></div>\n  </div>\n  <div class=\"ck-svg\"><div id=\"ckSvg\"></div><div class=\"ck-scen\" id=\"ckScen\"></div><p class=\"ck-note\" id=\"ckScenTxt\"></p><p class=\"ck-legend\" id=\"ckLeg\"></p></div>\n  <div class=\"ck-quiz\" id=\"ckQuiz\"></div>\n  <p class=\"ck-note\" id=\"ckFoot\"></p>\n</section>";while(d.firstChild)document.body.appendChild(d.firstChild);
+(function(){
+"use strict";
+const $k=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const EN=()=>!!(window.EKI18N&&EKI18N.lang==="en");
+const T=(it,en)=>EN()?en:it;
+const LS={get(k,d){try{const v=localStorage.getItem("ekck."+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("ekck."+k,JSON.stringify(v));}catch(e){}}};
+const ready=()=>typeof KB!=="undefined"&&KB.ready&&KB.byId;
+const SYS=[{id:"elec",n:"ELEC"},{id:"fuel",n:"FUEL"},{id:"fire",n:"FIRE"},{id:"bleed",n:"BLEED / PRESS",soon:1},{id:"hyd",n:"HYD / F/CTL / BRAKES",soon:1},{id:"aice",n:"ANTI ICE / ENG",soon:1}];
+const LC={FAULT:"#ffb000",DISCH:"#ffb000",OFF:"#f4f4f4",ON:"#f4f4f4",MAN:"#f4f4f4",DISC:"#f4f4f4",SQUIB:"#f4f4f4",OPEN:"#3ddc84",AVAIL:"#3ddc84",FIRE:"#ff3b30",SMOKE:"#ff3b30","1":"#ffb000","2":"#ffb000"};
+/* panel layouts: rows of [cardId, label, guard?] ; "|" starts a titled block */
+const LAY={
+ elec:[["ELEC"],[["bat1","BAT 1"],["batem1","BAT EMER 1"],["batem2","BAT EMER 2"],["bat2","BAT 2"]],
+  [["isol","SIDE 1&2 ISOL"],["bustie","BUS TIE"],["elm","ELM"]],
+  [["paxsys","PAX SYS"],["galley","GALLEY"],["comm1","COMMERCIAL 1"],["comm2","COMMERCIAL 2"]],
+  [["ext1","EXT 1"],["apugen","APU GEN"],["ext2","EXT 2"]],
+  [["gen1a","GEN 1A"],["gen1b","GEN 1B"],["gen2b","GEN 2B"],["gen2a","GEN 2A"]],
+  [["drive","DRIVE 1A",1],["drive","DRIVE 1B",1],["drive","DRIVE 2B",1],["drive","DRIVE 2A",1]],
+  ["EMER ELEC PWR"],[["ratman","RAT MAN ON",1],["emergen","EMER GEN"]]],
+ fuel:[["FUEL"],[["xfa","CROSSFEED A"],["xfb","CROSSFEED B"]],
+  [["ctrl","CTR TK L"],["ctrfeed","CTR TK FEED"],["ctrr","CTR TK R"]],
+  [["lmain","L TK MAIN"],["lstby","L TK STBY"],["rstby","R TK STBY"],["rmain","R TK MAIN"]],
+  [["lxfr","L TK XFR"],["rxfr","R TK XFR"]]],
+ fire:[["ENG / APU FIRE"],[["eng1fire","ENG 1 FIRE",1],["apufire","APU FIRE",1],["eng2fire","ENG 2 FIRE",1]],
+  [["agent","ENG 1 AGENT 1"],["agent","ENG 1 AGENT 2"],["agent","APU AGENT"],["agent","ENG 2 AGENT 1"],["agent","ENG 2 AGENT 2"]],
+  [["test","FIRE TEST"]],
+  ["CARGO SMOKE"],[["cargofwd","AGENT TO FWD"],["cargoaft","AGENT TO AFT"],["btl","BTL 1 / 2"]]]
+};
+/* schematics: nodes [key,label,x,y,shape(r=rect,c=circle,w=wide)], lines [a,b,(points)] */
+const SV={
+ elec:{vb:"0 0 720 420",n:[["g1a","GEN 1A",70,40,"c"],["g1b","GEN 1B",210,40,"c"],["apu","APU",360,40,"c"],["g2b","GEN 2B",510,40,"c"],["g2a","GEN 2A",650,40,"c"],
+   ["ac1a","AC 1A",70,115],["ac1b","AC 1B",210,115],["ext","EXT",360,115],["ac2b","AC 2B",510,115],["ac2a","AC 2A",650,115],
+   ["etops1","ETOPS 1",70,185],["acem1","AC EMER 1",250,185],["rat","RAT",360,185,"c"],["acem2","AC EMER 2",470,185],["etops2","ETOPS 2",650,185],
+   ["tr1","TR 1",140,255],["statinv","STAT INV",250,315],["tremem1","TR EMER 1",290,255],["tremem2","TR EMER 2",430,255],["tr2","TR 2",580,255],
+   ["dc1","DC 1",140,325],["dcem1","DC EMER 1",380,325,"s"],["dcem2","DC EMER 2",480,325,"s"],["dc2","DC 2",580,325],
+   ["bat1","BAT 1",140,395],["batem1","BAT EMER 1",330,395],["batem2","BAT EMER 2",450,395],["bat2","BAT 2",580,395]],
+  l:[["g1a","ac1a"],["g1b","ac1b"],["g2b","ac2b"],["g2a","ac2a"],["apu","ext"],["ac1a","ac1b"],["ac1b","ext"],["ext","ac2b"],["ac2b","ac2a"],
+   ["ac1a","etops1"],["ac2a","etops2"],["ac1b","acem1"],["ac2b","acem2"],["rat","acem1"],["rat","acem2"],
+   ["ac1a","tr1"],["tr1","dc1"],["acem1","tremem1"],["tremem1","dcem1"],["acem2","tremem2"],["tremem2","dcem2"],["ac2a","tr2"],["tr2","dc2"],
+   ["dc1","dcem1"],["dcem1","dcem2"],["dcem2","dc2"],["dc1","bat1"],["dcem1","batem1"],["dcem2","batem2"],["dc2","bat2"],["batem1","statinv"],["statinv","acem1"]]},
+ fuel:{vb:"0 0 720 330",n:[["lwing","L WING 23.4 t",120,70,"w"],["ctr","CTR 63.5 t",360,70,"w"],["rwing","R WING 23.4 t",600,70,"w"],
+   ["lmain","MAIN",75,150,"c"],["lstby","STBY",165,150,"c"],["ctrl","CTR L",310,150,"c"],["ctrr","CTR R",410,150,"c"],["rstby","STBY",555,150,"c"],["rmain","MAIN",645,150,"c"],
+   ["lxfr","XFR",235,70,"s"],["rxfr","XFR",485,70,"s"],["xf","X-FEED A/B",360,225],["eng1","ENG 1",120,295],["eng2","ENG 2",600,295]],
+  l:[["lwing","lmain"],["lwing","lstby"],["ctr","ctrl"],["ctr","ctrr"],["rwing","rstby"],["rwing","rmain"],["lwing","lxfr"],["lxfr","ctr"],["ctr","rxfr"],["rxfr","rwing"],
+   ["lmain","eng1"],["lstby","eng1"],["ctrl","eng1"],["ctrr","eng2"],["rstby","eng2"],["rmain","eng2"],["eng1","xf"],["xf","eng2"]]},
+ fire:{vb:"0 0 720 330",n:[["eng1","ENG 1",120,60,"w"],["apu","APU",360,60,"w"],["eng2","ENG 2",600,60,"w"],
+   ["loops1","LOOP A + B",120,130],["loops2","LOOP A + B",600,130],["btl1","BTL 1",80,200,"c"],["btl2","BTL 2",160,200,"c"],["btl1","BTL 1",560,200,"c"],["btl2","BTL 2",640,200,"c"],["apubtl","BTL",360,130,"c"],
+   ["fwd","FWD CARGO",210,290,"w"],["aft","AFT / BULK",510,290,"w"],["div","DIVERTER",360,235],["cbtl1","CARGO BTL 1",300,170,"c"],["cbtl2","CARGO BTL 2",420,170,"c"]],
+  l:[["eng1","loops1"],["eng2","loops2"],["loops1","btl1"],["loops1","btl2"],["loops2","btl1"],["loops2","btl2"],["apu","apubtl"],["cbtl1","div"],["cbtl2","div"],["div","fwd"],["div","aft"]]}
+};
+let DATA={},S={sys:LS.get("sys","elec"),btn:null,scen:null,lit:{}};
+async function load(sys){if(DATA[sys])return DATA[sys];if(!ready())return null;if(!KB.byId.has("cockpit:"+sys))return null;
+  try{DATA[sys]=JSON.parse(await text("cockpit:"+sys));}catch(e){return null;}return DATA[sys];}
+const L=o=>o?(EN()?o.en:o.it):"";
+const btnOf=(d,id)=>(d.buttons||[]).find(b=>b.id===id);
+function capHtml(b,pb){const ls=(b&&b.lights)||[];const lower=ls.length>1?[ls[0]]:[];const upper=ls.length>1?ls.slice(1):ls;
+  const lit=S.lit[pb]||"";const i=x=>`<i class="${lit===x?"lit":""}" style="--lc:${LC[x]||"#f4f4f4"}">${E(x)}</i>`;
+  return `<span>${upper.map(i).join("")}</span><span>${lower.map(i).join("")}</span>`;}
+function renderPanel(d){const lay=LAY[S.sys]||[];let h="",k=0;
+  for(const row of lay){if(typeof row[0]==="string"){h+=`<h4>${E(row[0])}</h4>`;continue;}
+    h+=`<div class="ck-row">`+row.map(([id,lab,g])=>{const pb=S.sys+":"+(k++);const b=btnOf(d,id);
+      return `<button type="button" class="ck-pb${g?" guard":""}" data-b="${E(id)}" data-pb="${pb}" aria-pressed="${S.btn&&S.btn.pb===pb}" aria-label="${E(lab)}"><span class="lab">${E(lab)}</span><span class="cap">${capHtml(b,pb)}</span></button>`;}).join("")+`</div>`;}
+  $k("ckPanel").innerHTML=h;}
+function renderCard(d){const c=$k("ckCard");if(!S.btn){c.innerHTML=`<h3>${E(L(d.title))}</h3><p>${E(T("Tocca un pulsante del pannello: vedi cosa fa, le luci, cosa succede in avaria e l'ECAM, e dove sta sullo schema sotto.","Tap a pushbutton on the panel: you see what it does, its lights, what happens in a failure and the ECAM, and where it sits on the schematic below."))}</p>`;return;}
+  const b=btnOf(d,S.btn.id);if(!b){c.innerHTML="";return;}const x=EN()?b.en:b.it;const lit=S.lit[S.btn.pb]||"";
+  const refs=(b.refs||[]).filter(r=>KB.byId.has(r));
+  c.innerHTML=`<h3>${E(S.btn.lab||b.label)}</h3>
+   ${b.lights&&b.lights.length?`<h5>${E(T("Luci (tocca per accenderle sul pannello)","Lights (tap to light them on the panel)"))}</h5><div class="ck-lights">${b.lights.map(l=>`<button type="button" data-light="${E(l)}" style="--lc:${LC[l]||"#f4f4f4"}" aria-pressed="${lit===l}">${E(l)}</button>`).join("")}</div>`:""}
+   <h5>${E(T("Cosa fa","What it does"))}</h5><p>${E(x.what)}</p>
+   ${x.fault&&x.fault!=="—"?`<h5>${E(T("Luci, avaria ed ECAM","Lights, failure and ECAM"))}</h5><p>${E(x.fault)}</p>`:""}
+   ${x.tip&&x.tip!=="—"?`<h5>${E(T("Da ricordare","Remember"))}</h5><p class="ck-tip">${E(x.tip)}</p>`:""}
+   ${refs.length?`<h5>FCOM</h5><div class="ck-refs">${refs.map(r=>`<button class="idlink" data-open="${E(r)}">${E((KB.byId.get(r).t||r).slice(0,58))}</button>`).join("")}</div>`:""}`;}
+function svgHtml(sys){const s=SV[sys];if(!s)return "";const P={};for(const n of s.n)if(!P[n[0]])P[n[0]]=[n[2],n[3]];
+  const lines=s.l.map(([a,b])=>{const A=P[a],B=P[b];if(!A||!B)return "";const mx=A[0],my=B[1];
+    const dpath=(A[0]===B[0]||A[1]===B[1])?`M${A[0]} ${A[1]} L${B[0]} ${B[1]}`:`M${A[0]} ${A[1]} L${mx} ${my} L${B[0]} ${B[1]}`;return `<path class="ln" data-a="${a}" data-b="${b}" d="${dpath}"/>`;}).join("");
+  const nodes=s.n.map(([k,lab,x,y,sh])=>{let g;if(sh==="c")g=`<circle cx="${x}" cy="${y}" r="${lab.length>6?34:24}"/>`;
+    else{const w=sh==="w"?150:sh==="s"?86:96,h=sh==="w"?44:30;g=`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="6"/>`;}
+    return `<g class="nd" data-k="${k}">${g}<text x="${x}" y="${y}">${E(lab)}</text></g>`;}).join("");
+  return `<svg viewBox="${s.vb}" role="img" aria-label="${E(sys.toUpperCase())}">${lines}${nodes}</svg>`;}
+function paint(d){const svg=$k("ckSvg").querySelector("svg");if(!svg)return;const sc=(d.scenarios||[]).find(x=>x.id===S.scen);const on=new Set(sc?sc.on:[]),off=new Set(sc?sc.off:[]);
+  const hl=new Set(S.btn?((btnOf(d,S.btn.id)||{}).hl||[]):[]);
+  svg.querySelectorAll(".nd").forEach(g=>{const k=g.dataset.k;g.classList.toggle("on",on.has(k));g.classList.toggle("off",off.has(k));g.classList.toggle("hl",hl.has(k));});
+  svg.querySelectorAll(".ln").forEach(l=>l.classList.toggle("on",on.has(l.dataset.a)&&on.has(l.dataset.b)));
+  $k("ckScen").innerHTML=(d.scenarios||[]).map(x=>`<button type="button" data-sc="${E(x.id)}" aria-pressed="${x.id===S.scen}">${E(L(x).t)}</button>`).join("");
+  $k("ckScenTxt").textContent=sc?L(sc).d:T("Scegli uno scenario: lo schema mostra cosa resta alimentato (verde) e cosa si perde (arancione).","Pick a scenario: the schematic shows what stays powered (green) and what is lost (amber).");
+  $k("ckLeg").innerHTML=T(`<b class="g">verde</b> alimentato / in funzione · <b class="a">arancione</b> perso / inop · <b class="b">azzurro</b> pulsante selezionato`,`<b class="g">green</b> powered / working · <b class="a">amber</b> lost / inop · <b class="b">blue</b> selected pushbutton`);}
+function renderQuiz(d){const q=d.quiz||[];$k("ckQuiz").innerHTML=`<h3 style="margin:0 0 6px;font:700 1.1rem var(--f-display)">${E(T("Domande da TRE","TRE questions"))} · ${E(S.sys.toUpperCase())}</h3>`+
+  q.map((o,i)=>{const x=EN()?o.en:o.it;const r=KB.byId.has(x.r)?` <button class="idlink" data-open="${E(x.r)}">FCOM</button>`:"";
+   return `<div class="ck-q"><p class="qtext">${i+1}. ${E(x.q)}</p><button type="button" class="btn sm" data-qa="${i}">${E(T("Risposta","Answer"))}</button><p class="ans" hidden id="ckA${i}">${E(x.a)}${r}</p></div>`;}).join("");}
+async function render(){const sb=$k("ckSys");sb.innerHTML=SYS.map(s=>`<button type="button" data-s="${s.id}" aria-pressed="${s.id===S.sys}"${s.soon?" disabled":""}>${E(s.n)}${s.soon?" · "+E(T("dopo il volo","after the flight")):""}</button>`).join("");
+  const d=await load(S.sys);
+  $k("ckFoot").textContent=T("Disegno schematico preparato da Claude dall'FCOM (DSC-24, DSC-26, DSC-28, ECAM ELEC/FUEL/FIRE): non è il pannello reale e fa fede l'FCOM.","Schematic drawing prepared by Claude from the FCOM (DSC-24, DSC-26, DSC-28, ELEC/FUEL/FIRE ECAM): not the real panel, the FCOM prevails.");
+  if(!d){$k("ckIntro").textContent=T("Carica la biblioteca aggiornata (EK_biblioteca.ekb, 19 Dec 2026 o dopo) per avere i contenuti della scheda Cockpit.","Load the updated library (EK_biblioteca.ekb, 19 Dec 2026 or later) to get the Cockpit content.");
+    ["ckPanel","ckCard","ckSvg","ckScen","ckQuiz"].forEach(i=>$k(i).innerHTML="");$k("ckScenTxt").textContent="";$k("ckLeg").textContent="";return;}
+  $k("ckIntro").textContent=L(d.intro);renderPanel(d);renderCard(d);$k("ckSvg").innerHTML=svgHtml(S.sys);paint(d);renderQuiz(d);}
+function showCk(){document.querySelectorAll("nav [role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.id==="tab-cockpit")));
+  document.querySelectorAll("section.sheet").forEach(s=>{s.hidden=s.id!=="pane-cockpit";});render();}
+function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$k("tab-cockpit"))return;
+  const b=document.createElement("button");b.setAttribute("role","tab");b.id="tab-cockpit";b.setAttribute("aria-selected","false");b.textContent="Cockpit";b.setAttribute("data-noi18n","");
+  const ref=document.getElementById("tab-conv")||document.getElementById("tab-ask");ref&&ref.parentNode===nav?nav.insertBefore(b,ref):nav.appendChild(b);b.addEventListener("click",showCk);
+  nav.addEventListener("click",e=>{const t=e.target.closest("[role=tab]");if(t&&t!==b){b.setAttribute("aria-selected","false");$k("pane-cockpit").hidden=true;}});
+  const pane=$k("pane-cockpit"),last=[...document.querySelectorAll("section.sheet")].filter(s=>s!==pane).pop();if(last&&last.parentNode)last.parentNode.insertBefore(pane,last.nextSibling);
+  pane.addEventListener("click",async e=>{const d=DATA[S.sys];
+    const s=e.target.closest("[data-s]");if(s&&!s.disabled){S.sys=s.dataset.s;LS.set("sys",S.sys);S.btn=null;S.scen=null;render();return;}
+    if(!d)return;
+    const pb=e.target.closest(".ck-pb");if(pb){S.btn={id:pb.dataset.b,pb:pb.dataset.pb,lab:pb.getAttribute("aria-label")};renderPanel(d);renderCard(d);paint(d);
+      if(window.matchMedia("(max-width:820px)").matches)$k("ckCard").scrollIntoView({behavior:"smooth",block:"start"});return;}
+    const li=e.target.closest("[data-light]");if(li&&S.btn){const k=S.btn.pb;S.lit[k]=S.lit[k]===li.dataset.light?"":li.dataset.light;renderPanel(d);renderCard(d);return;}
+    const sc=e.target.closest("[data-sc]");if(sc){S.scen=S.scen===sc.dataset.sc?null:sc.dataset.sc;paint(d);return;}
+    const qa=e.target.closest("[data-qa]");if(qa){const a=$k("ckA"+qa.dataset.qa);a.hidden=!a.hidden;return;}});
+  if(typeof window.show==="function"&&!window.show.__ekk){const o=window.show;const w=function(){$k("pane-cockpit").hidden=true;b.setAttribute("aria-selected","false");return o.apply(this,arguments);};w.__ekk=1;w.__ek=o.__ek;w.__ekc=o.__ekc;window.show=w;try{show=w;}catch(e){}}
+  window.addEventListener("eklang",()=>{if(!$k("pane-cockpit").hidden)render();});}
+window.EKCockpit={show:showCk};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
+})();
 /* ---- i18n.html ---- */
 var st=document.createElement("style");st.textContent="\n.langsw{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--sheet);align-self:center}\n.langsw button{border:0;background:transparent;color:var(--muted);font:700 .9rem var(--f-body);letter-spacing:.06em;padding:7px 14px;min-height:36px;cursor:pointer}\n.langsw button[aria-pressed=true]{background:var(--navy);color:var(--sheet)}\n";document.head.appendChild(st);
 (function(){
