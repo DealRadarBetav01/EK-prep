@@ -906,6 +906,72 @@ function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$
 window.EKCockpit={show:showCk};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
+/* ---- mem.html ---- */
+var st=document.createElement("style");st.textContent="\n#pane-mem .mm-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}\n#pane-mem .mm-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}\n#pane-mem .mm-seg button{border:0;background:var(--chip);color:var(--ink);padding:10px 16px;font:700 .95rem var(--f-body);cursor:pointer;min-height:44px}\n#pane-mem .mm-seg button[aria-pressed=true]{background:var(--navy);color:var(--sheet)}\n#pane-mem .mm-idx{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}\n#pane-mem .mm-idx button{border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--ink);padding:7px 12px;font:600 .85rem var(--f-body);cursor:pointer;min-height:38px}\n#pane-mem .mm-idx button .sc{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--muted);vertical-align:middle}\n#pane-mem .sc.g{background:#1e9e57!important}#pane-mem .sc.a{background:#e08a00!important}#pane-mem .sc.r{background:#d0342c!important}\n.mm-card{border:1px solid var(--line);border-radius:14px;background:var(--sheet);padding:14px 16px;margin:0 0 14px;scroll-margin-top:80px}\n.mm-card h3{margin:0;font:800 1.15rem var(--f-display);letter-spacing:.01em;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}\n.mm-card h3 small{font:700 .72rem var(--f-body);letter-spacing:.1em;color:var(--muted)}\n.mm-call{display:inline-block;margin:8px 0 10px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,#1e9e57 14%,var(--sheet));border:1px solid color-mix(in srgb,#1e9e57 40%,var(--line));font:700 .92rem var(--f-mono,monospace)}\n.mm-steps{border-top:1px solid var(--line);margin-top:4px}\n.mm-c{font-style:italic;color:var(--muted);padding:8px 0 2px;font-size:.92rem}\n.mm-r{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:baseline;padding:6px 0;font:700 1rem var(--f-mono,monospace)}\n.mm-r .dots{border-bottom:2px dotted var(--line);transform:translateY(-4px)}\n.mm-r .rs{color:#1a73c9;text-align:right}\n:root[data-theme=dark] .mm-r .rs{color:#5ec8ff}\n@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mm-r .rs{color:#5ec8ff}}\n.mm-n{font:400 .85rem/1.4 var(--f-body);color:var(--muted);padding:0 0 4px 12px;border-left:2px solid var(--line);margin:0 0 4px}\n.mm-nb{font:700 .85rem var(--f-body);color:#b3261e;padding:6px 0}\n.mm-it{margin:10px 0 0;padding:9px 12px;border-radius:10px;background:var(--chip);font-size:.93rem;line-height:1.45}\n.mm-foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}\n.mm-hid{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;padding:6px 0;font:700 1rem var(--f-mono,monospace)}\n.mm-hid .q{border:1px dashed var(--line);border-radius:6px;height:26px}\n.mm-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}\n.mm-btns .btn{min-height:44px}\n.mm-rate{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}\n.mm-rate button{border:0;border-radius:10px;padding:12px 16px;font:700 .95rem var(--f-body);cursor:pointer;color:#fff;min-height:46px}\n.mm-rate .g{background:#1e9e57}.mm-rate .a{background:#d08000}.mm-rate .r{background:#c0392b}\n.mm-prog{font-size:.88rem;color:var(--muted);margin:0 0 10px}\n.mm-note{color:var(--muted);font-size:.82rem;margin:10px 0 0}\n.mm-shown-n .mm-n{display:none}\n";document.head.appendChild(st);
+var d=document.createElement("div");d.innerHTML="<section class=\"sheet\" id=\"pane-mem\" hidden data-noi18n>\n  <div class=\"mm-top\"><div class=\"mm-seg\" id=\"mmMode\"></div><button type=\"button\" class=\"btn sm\" id=\"mmNotes\"></button></div>\n  <div id=\"mmBody\"></div>\n  <p class=\"mm-note\" id=\"mmFoot\"></p>\n</section>";while(d.firstChild)document.body.appendChild(d.firstChild);
+(function(){
+"use strict";
+const $m=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const EN=()=>!!(window.EKI18N&&EKI18N.lang==="en");const T=(it,en)=>EN()?en:it;
+const LS={get(k,d){try{const v=localStorage.getItem("ekmem."+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("ekmem."+k,JSON.stringify(v));}catch(e){}}};
+let M=null,S={mode:LS.get("mode","read"),notes:LS.get("notes",true),cur:null,step:0,done:false};
+const ready=()=>typeof KB!=="undefined"&&KB.ready&&KB.byId;
+async function load(){if(M)return M;if(!ready()||!KB.byId.has("mem:all"))return null;try{M=JSON.parse(await text("mem:all"));}catch(e){M=null;}return M;}
+const score=()=>LS.get("score",{});
+function col(id){const s=score()[id];if(!s)return "";return s.box>=3?"g":s.box>=1?"a":"r";}
+function stepsHtml(m,upto){let h="",k=0;for(const x of m.s){const isA=!!x.a;if(upto!=null&&isA){if(k>=upto)break;}
+  if(x.c)h+=`<div class="mm-c">${E(x.c)}</div>`;
+  if(x.a){h+=`<div class="mm-r"><span>${E(x.a)}</span><span class="dots"></span><span class="rs">${E(x.r)}</span></div>`;k++;}
+  if(x.n){h+=x.a?`<div class="mm-n">${E(x.n)}</div>`:`<div class="mm-nb">${E(x.n)}</div>`;}}
+  return h;}
+const nA=m=>m.s.filter(x=>x.a).length;
+function fcom(m){return KB.byId.has(m.ref)?`<button class="idlink" data-open="${E(m.ref)}">FCOM ${E(m.sys)}</button>`:"";}
+function cardRead(m){return `<div class="mm-card" id="mm-${E(m.id)}"><h3>${E(m.t)} <small>[MEM] · ${E(m.sys)}</small></h3>
+  <div class="mm-call">${E(m.call)}</div><div class="mm-steps">${stepsHtml(m)}</div>
+  ${m.it?`<p class="mm-it">${E(m.it)}</p>`:""}<div class="mm-foot">${fcom(m)}<button type="button" class="btn sm" data-drill="${E(m.id)}">${E(T("Ripassa questa","Drill this one"))}</button></div></div>`;}
+function idx(){return `<div class="mm-idx">${M.map(m=>`<button type="button" data-go="${E(m.id)}"><span class="sc ${col(m.id)}"></span>${E(m.t.replace(" - "," · "))}</button>`).join("")}</div>`;}
+function pickNext(excl){const sc=score();const arr=M.filter(m=>m.id!==excl).map(m=>{const s=sc[m.id]||{box:-1,last:0};return {m,k:s.box*1e13+(s.last||0)+Math.random()*1e6};}).sort((a,b)=>a.k-b.k);return arr[0].m;}
+function renderDrill(){const m=M.find(x=>x.id===S.cur)||pickNext();S.cur=m.id;const tot=nA(m);const sc=score();const known=M.filter(x=>(sc[x.id]||{}).box>=3).length;
+  let h=`<p class="mm-prog">${E(T(`Sapute bene: ${known}/${M.length} · le più deboli tornano prima`,`Known well: ${known}/${M.length} · weakest come back first`))}</p>`+idx();
+  h+=`<div class="mm-card"><h3>${E(m.t)} <small>[MEM] · ${E(m.sys)}</small></h3>
+    <p style="margin:8px 0 4px;color:var(--muted)">${E(T("Di' a voce callout e azioni, poi scopri un passo alla volta.","Say the callout and actions aloud, then reveal one step at a time."))}</p>
+    ${S.step>0||S.done?`<div class="mm-call">${E(m.call)}</div>`:`<div class="mm-hid"><span>CALLOUT</span><span class="q"></span></div>`}
+    <div class="mm-steps">${stepsHtml(m,S.done?null:Math.max(0,S.step-1))}</div>`;
+  if(!S.done){const left=tot-Math.max(0,S.step-1);for(let i=0;i<Math.min(left,3);i++)h+=`<div class="mm-hid"><span>${i===0?"?":""}</span><span class="q"></span></div>`;
+    h+=`<div class="mm-btns"><button type="button" class="btn primary" data-next>${E(S.step===0?T("Mostra callout","Show callout"):T(`Passo successivo (${Math.min(S.step,tot)}/${tot})`,`Next step (${Math.min(S.step,tot)}/${tot})`))}</button><button type="button" class="btn" data-all>${E(T("Mostra tutto","Show all"))}</button></div>`;}
+  else h+=`${m.it?`<p class="mm-it">${E(m.it)}</p>`:""}<p style="margin:12px 0 0;font-weight:700">${E(T("Come è andata?","How did it go?"))}</p>
+    <div class="mm-rate"><button class="g" data-rate="2">${E(T("Sapevo tutto","Knew it all"))}</button><button class="a" data-rate="1">${E(T("Qualche errore","Some mistakes"))}</button><button class="r" data-rate="0">${E(T("Non la sapevo","Didn't know it"))}</button></div>
+    <div class="mm-foot">${fcom(m)}</div>`;
+  h+=`</div>`;$m("mmBody").innerHTML=h;}
+async function render(){const d=await load();
+  $m("mmMode").innerHTML=`<button type="button" data-mode="read" aria-pressed="${S.mode==="read"}">${E(T("Lettura","Read"))}</button><button type="button" data-mode="drill" aria-pressed="${S.mode==="drill"}">${E(T("Ripasso","Drill"))}</button>`;
+  $m("mmNotes").textContent=S.notes?T("Nascondi note","Hide notes"):T("Mostra note","Show notes");$m("mmNotes").hidden=S.mode!=="read";
+  $m("pane-mem").classList.toggle("mm-shown-n",!S.notes&&S.mode==="read");
+  $m("mmFoot").textContent=T("Testo delle memory items dall'FCOM A350 PRO-ABN (rev 1 Dec 2026), nella tua biblioteca privata: fa fede l'FCOM. Note in italiano di Claude.","Memory item text from the A350 FCOM PRO-ABN (rev 1 Dec 2026), in your private library: the FCOM prevails. Italian notes by Claude.");
+  if(!d){$m("mmBody").innerHTML=`<p>${E(T("Carica la biblioteca aggiornata (EK_biblioteca.ekb del 19 Dec 2026 sera o dopo) per avere le memory items.","Load the updated library (EK_biblioteca.ekb, 19 Dec 2026 evening or later) to get the memory items."))}</p>`;return;}
+  if(S.mode==="read")$m("mmBody").innerHTML=idx()+M.map(cardRead).join("");else renderDrill();}
+function showMem(){document.querySelectorAll("nav [role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.id==="tab-mem")));document.querySelectorAll("section.sheet").forEach(s=>{s.hidden=s.id!=="pane-mem";});render();}
+function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$m("tab-mem"))return;
+  const b=document.createElement("button");b.setAttribute("role","tab");b.id="tab-mem";b.setAttribute("aria-selected","false");b.textContent="Memory";b.setAttribute("data-noi18n","");
+  const ref=$m("tab-cockpit")||$m("tab-conv");ref&&ref.parentNode===nav?nav.insertBefore(b,ref):nav.appendChild(b);b.addEventListener("click",showMem);
+  nav.addEventListener("click",e=>{const t=e.target.closest("[role=tab]");if(t&&t!==b){b.setAttribute("aria-selected","false");$m("pane-mem").hidden=true;}});
+  const pane=$m("pane-mem"),last=[...document.querySelectorAll("section.sheet")].filter(s=>s!==pane).pop();if(last&&last.parentNode)last.parentNode.insertBefore(pane,last.nextSibling);
+  pane.addEventListener("click",e=>{
+    const md=e.target.closest("[data-mode]");if(md){S.mode=md.dataset.mode;LS.set("mode",S.mode);S.step=0;S.done=false;render();return;}
+    if(e.target.closest("#mmNotes")){S.notes=!S.notes;LS.set("notes",S.notes);render();return;}
+    if(!M)return;
+    const go=e.target.closest("[data-go]");if(go){if(S.mode==="read"){const c=$m("mm-"+go.dataset.go);c&&c.scrollIntoView({behavior:"smooth",block:"start"});}else{S.cur=go.dataset.go;S.step=0;S.done=false;renderDrill();}return;}
+    const dr=e.target.closest("[data-drill]");if(dr){S.mode="drill";LS.set("mode","drill");S.cur=dr.dataset.drill;S.step=0;S.done=false;render();window.scrollTo({top:0,behavior:"smooth"});return;}
+    if(e.target.closest("[data-next]")){const m=M.find(x=>x.id===S.cur);S.step++;if(S.step>nA(m))S.done=true;renderDrill();return;}
+    if(e.target.closest("[data-all]")){S.done=true;renderDrill();return;}
+    const rt=e.target.closest("[data-rate]");if(rt){const sc=score();const s=sc[S.cur]||{box:0,n:0};const r=+rt.dataset.rate;s.n=(s.n||0)+1;s.box=r===2?Math.min((s.box||0)+1,5):r===1?Math.max(1,(s.box||0)-1):0;s.last=Date.now();sc[S.cur]=s;LS.set("score",sc);
+      S.cur=pickNext(S.cur).id;S.step=0;S.done=false;renderDrill();window.scrollTo({top:0,behavior:"smooth"});return;}});
+  if(typeof window.show==="function"&&!window.show.__ekm){const o=window.show;const w=function(){$m("pane-mem").hidden=true;b.setAttribute("aria-selected","false");return o.apply(this,arguments);};w.__ekm=1;w.__ekk=o.__ekk;w.__ek=o.__ek;w.__ekc=o.__ekc;window.show=w;try{show=w;}catch(e){}}
+  window.addEventListener("eklang",()=>{if(!$m("pane-mem").hidden)render();});}
+window.EKMem={show:showMem};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
+})();
 /* ---- i18n.html ---- */
 var st=document.createElement("style");st.textContent="\n.langsw{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--sheet);align-self:center}\n.langsw button{border:0;background:transparent;color:var(--muted);font:700 .9rem var(--f-body);letter-spacing:.06em;padding:7px 14px;min-height:36px;cursor:pointer}\n.langsw button[aria-pressed=true]{background:var(--navy);color:var(--sheet)}\n";document.head.appendChild(st);
 (function(){
@@ -997,8 +1063,8 @@ async function checks(){const R=[];const add=(st,t,d)=>R.push({st,t,d});
   // 3 library
   const kb=typeof KB!=="undefined"&&KB.ready&&KB.byId;const st=(document.getElementById("kbstat")||{}).innerText||"";const m=st.match(/Biblioteca del ([^\n]+?)\s*aggiorna|Library of ([^\n]+?)\s*update/i);
   if(!kb)add("bad",T("Biblioteca","Library"),T("Non caricata: carica EK_biblioteca.ekb.","Not loaded: load EK_biblioteca.ekb."));
-  else{const miss=[["cockpit:oh","overhead"],["cockpit:gear","L/G"],["tre:1","Briefing TRE"]].filter(([k])=>!KB.byId.has(k)).map(x=>x[1]);
-    add(miss.length?"warn":"ok",T("Biblioteca","Library"),(m?T("Del ","Built ")+(m[1]||m[2])+". ":"")+(miss.length?T("Mancano: ","Missing: ")+miss.join(", ")+T(". Carica l'ultima EK_biblioteca.ekb.",". Load the latest EK_biblioteca.ekb."):T(`${KB.index.sections.length} sezioni, Cockpit e TRE presenti.`,`${KB.index.sections.length} sections, Cockpit and TRE present.`)));}
+  else{const miss=[["cockpit:oh","overhead"],["cockpit:gear","L/G"],["tre:1","Briefing TRE"],["mem:all","Memory items"]].filter(([k])=>!KB.byId.has(k)).map(x=>x[1]);
+    add(miss.length?"warn":"ok",T("Biblioteca","Library"),(m?T("Del ","Built ")+(m[1]||m[2])+". ":"")+(miss.length?T("Mancano: ","Missing: ")+miss.join(", ")+T(". Carica l'ultima EK_biblioteca.ekb.",". Load the latest EK_biblioteca.ekb."):T(`${KB.index.sections.length} sezioni, Cockpit, TRE e Memory items presenti.`,`${KB.index.sections.length} sections, Cockpit, TRE and memory items present.`)));}
   // 4 briefing
   const lb=J("ekst:lastbrief");const cur=typeof OFP!=="undefined"&&OFP;
   if(lb&&lb.k){const t=Date.parse(lb.built);add(Date.now()-t<36e5*30?"ok":"warn",T("Briefing OFP","OFP briefing"),`${lb.flight||""} ${lb.dep}→${lb.dest} · ${T("salvato","saved")} ${ago(t)}`+(Date.now()-t<36e5*30?"":T(" (vecchio: è il volo giusto?)"," (old: is it the right flight?)")));}
