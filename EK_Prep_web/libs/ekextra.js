@@ -608,4 +608,86 @@ function wire(){setTimeout(()=>{const e=$r("abef");if(e&&!LS.get("abef1",false))
 window.EKRest={calc,plan,fill};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
 })();
+/* ---- conv.html ---- */
+var st=document.createElement("style");st.textContent="\n.cv-bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}\n.cv-bar button{border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--ink);padding:8px 13px;font:600 .95rem var(--f-body);cursor:pointer}\n.cv-bar button[aria-pressed=true]{background:var(--navy);color:var(--sheet);border-color:var(--navy)}\n.cv-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--sheet);margin:0 0 14px;min-width:0}\n.cv-card h3{margin:0 0 8px;font:700 1.15rem var(--f-display)}\n.cv-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}\n.cv-in input{font:600 1.5rem var(--f-mono);width:6.5em;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}\n.cv-units{display:inline-flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}\n.cv-units button{border:0;border-right:1px solid var(--line);background:transparent;color:var(--ink);padding:9px 12px;font:600 1rem var(--f-body);cursor:pointer}\n.cv-units button:last-child{border-right:0}\n.cv-units button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}\n.cv-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}\n.cv-out div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);min-width:0}\n.cv-out b{display:block;font:700 1.45rem var(--f-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}\n.cv-out span{color:var(--muted);font-size:.85rem}\n.cv-note{color:var(--muted);font-size:.86rem;margin:8px 0 0}\n.cv-tbls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:10px}\n.cv-tbls table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}\n.cv-tbls th,.cv-tbls td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:center}\n.cv-tbls td:first-child{font-weight:700}\n.cv-tbls caption{text-align:left;font-weight:700;padding:0 0 4px}\n.cv-res{margin-top:12px;padding:12px;border-radius:10px;background:var(--chip);font:600 1.05rem var(--f-body)}\n.cv-res b{font:700 1.5rem var(--f-mono)}\n";document.head.appendChild(st);
+var d=document.createElement("div");d.innerHTML="<section class=\"sheet\" id=\"pane-conv\" hidden>\n  <p class=\"note\">Conversioni rapide, offline. Scrivi il valore, scegli l'unit\u00e0: vedi subito tutte le altre. Per visibilit\u00e0 e RVR ci sono anche i valori equivalenti Lido (1.7.7.1.3), che sono quelli da usare con le minime. Fanno fede carta Lido, OM-A e CCI.</p>\n  <div class=\"cv-bar\" id=\"cvCat\"></div>\n  <div class=\"cv-card\" id=\"cvBox\">\n    <h3 id=\"cvTitle\"></h3>\n    <div class=\"cv-in\"><input id=\"cvVal\" inputmode=\"decimal\" autocomplete=\"off\" aria-label=\"Valore\"><span class=\"cv-units\" id=\"cvUnits\"></span></div>\n    <div class=\"cv-out\" id=\"cvOut\"></div>\n    <p class=\"cv-note\" id=\"cvNote\"></p>\n    <div class=\"cv-tbls\" id=\"cvTbl\"></div>\n  </div>\n  <div class=\"cv-card\" id=\"cvTC\">\n    <h3>Correzione di temperatura (OM-C 10.4.1.2)</h3>\n    <div class=\"cv-in\" style=\"margin-bottom:8px\"><label style=\"min-width:9em;color:var(--muted)\">OAT aeroporto \u00b0C</label><input id=\"tcT\" inputmode=\"decimal\" placeholder=\"-10\" style=\"width:5em\"></div>\n    <div class=\"cv-in\"><label style=\"min-width:9em;color:var(--muted)\">Altezza sopra l'aeroporto ft</label><input id=\"tcH\" inputmode=\"decimal\" placeholder=\"1500\" style=\"width:5em\"><span class=\"note\">quota pubblicata \u2212 elevazione</span></div>\n    <div class=\"cv-res\" id=\"tcOut\">Inserisci temperatura e altezza.</div>\n    <p class=\"cv-note\">Prende la riga di temperatura pi\u00f9 fredda e la colonna di altezza pi\u00f9 alta (conservativo); sopra 5000 ft estrapola. Nessuna correzione con OAT sopra 0 \u00b0C, sotto vettori radar, su FL assegnato, o con OAT \u2265 minimo della carta. Non modificare FMS/FCU per meno di 100 ft, ma DA/MDA si corregge sempre. I due piloti calcolano indipendentemente (OM-A 8.3.20.2.20). Avvisa l'ATC.</p>\n  </div>\n</section>";while(d.firstChild)document.body.appendChild(d.firstChild);
+(function(){
+const $c=id=>document.getElementById(id);
+const F=(x,d)=>{if(!isFinite(x))return"—";const a=Math.abs(x);const dd=d!=null?d:(a>=1000?0:a>=100?0:a>=10?1:2);return x.toLocaleString("it-IT",{maximumFractionDigits:dd,minimumFractionDigits:0});};
+const fr=v=>{const s=String(v).trim().replace(",",".");let m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+ m[2]/m[3];m=s.match(/^(\d+)\/(\d+)$/);if(m)return m[1]/m[2];const u={"¼":.25,"½":.5,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};m=s.match(/^(\d*)\s*([¼½¾⅛⅜⅝⅞])$/);if(m)return (+m[1]||0)+u[m[2]];return parseFloat(s);};
+const smFrac=sm=>{if(!isFinite(sm))return"—";const w=Math.floor(sm+1e-9),r=sm-w;const fs=[[0,""],[.125,"⅛"],[.25,"¼"],[.375,"⅜"],[.5,"½"],[.625,"⅝"],[.75,"¾"],[.875,"⅞"],[1,""]];let best=fs[0];for(const f of fs)if(Math.abs(r-f[0])<Math.abs(r-best[0]))best=f;const ww=best[0]===1?w+1:w;return (ww?ww:"")+(best[1]?(ww?" ":"")+best[1]:"")||"0";};
+const RVR=[[300,"75"],[600,"175"],[700,"200"],[1000,"300"],[1200,"350"],[1400,"450"],[1600,"500"],[1800,"550"],[2000,"600"],[2400,"700–750"],[3000,"900"],[4000,"1200"],[5000,"1500"],[6000,"1900"]];
+const VIS=[["¼","400–500"],["½","550–800"],["⅝","900–1100"],["¾","1200–1300"],["⅞","1400"],["1","1500–1700"],["1¼","1900–2000"],["1½","2400"],["2","2800–3200"],["3","4400–4800"],["4","6000–6400"],["5","7600–8000"],["6+","9200+"]];
+const tbl=(cap,hd,rows)=>`<table><caption>${cap}</caption><thead><tr>${hd.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+// each category: units [key,label,toBase,fromBase], base unit is the first
+const C={
+ vis:{t:"Visibilità",u:[["sm","SM",v=>v*1609.344],["m","m",v=>v],["km","km",v=>v*1000],["ft","ft",v=>v*0.3048]],def:"sm",
+   out:b=>[[smFrac(b/1609.344)+" SM","statute miles ("+F(b/1609.344,2)+")"],[F(b,0)+" m","metri"],[F(b/1000,2)+" km","chilometri"],[F(b/0.3048,0)+" ft","piedi"]],
+   note:"Valori matematici. Per minime e approach ban usa i valori equivalenti Lido qui sotto (es. ½ SM → Lido 550–800 m, non il calcolo 805 m). La visibilità METAR non è RVR: per la CMV vedi OM-A.",
+   tbl:()=>tbl("Visibilità SM → m (Lido)",["SM","m"],VIS)+tbl("RVR ft → m (Lido)",["ft","m"],RVR)},
+ rvr:{t:"RVR",u:[["ft","ft",v=>v*0.3048],["m","m",v=>v]],def:"ft",
+   out:b=>{const ft=b/0.3048;const ex=RVR.find(r=>Math.abs(r[0]-ft)<1);let lido;if(ex)lido=[ex[1]+" m","valore Lido per "+ex[0]+" ft"];else{const lo=[...RVR].reverse().find(r=>r[0]<ft),hi=RVR.find(r=>r[0]>ft);lido=[(lo?lo[1]:"—")+" / "+(hi?hi[1]:"—")+" m","Lido tra "+(lo?lo[0]:"?")+" e "+(hi?hi[0]:"?")+" ft"];}return[[F(b,0)+" m","metri (matematico)"],[F(ft,0)+" ft","piedi"],lido];},
+   note:"In USA e Canada l'RVR è in piedi. Canada: ½ SM = RVR 2600 ft, ¾ SM = 4000 ft, 1 SM = 5000 ft (Lido 3.30.4.1.5).",
+   tbl:()=>tbl("RVR ft → m (Lido)",["ft","m"],RVR)+tbl("Canada VIS ↔ RVR",["SM","RVR ft"],[["¼","1400"],["½","2600"],["¾","4000"],["1","5000"]])},
+ alt:{t:"Quote e altezze",u:[["ft","ft",v=>v],["m","m",v=>v/0.3048],["fl","FL",v=>v*100]],def:"ft",
+   out:b=>[[F(b,0)+" ft","piedi"],[F(b*0.3048,0)+" m","metri"],["FL"+String(Math.round(b/100)).padStart(3,"0"),"flight level (con 1013)"]],
+   note:"Cina: l'autorizzazione è in metri, ma si vola il valore in piedi della tabella Lido (es. 8900 m = FL291, 9800 m = FL321, 10700 m = FL351, 11600 m = FL381). Vedi briefing area.",
+   tbl:()=>tbl("m → ft",["m","ft"],[300,600,900,1200,1500,1800,2400,3000,3600,4800,6000].map(m=>[m,Math.round(m/0.3048)]))},
+ qnh:{t:"QNH",u:[["hpa","hPa",v=>v],["inhg","inHg",v=>v*33.8639],["mmhg","mmHg",v=>v*1.33322]],def:"inhg",
+   out:b=>[[F(b,0)+" hPa","ettopascal"],[(b/33.8639).toFixed(2)+" inHg","pollici di mercurio"],[F(b/1.33322,0)+" mmHg","millimetri di mercurio"]],
+   note:"1 inHg = 33,86 hPa · 1 mmHg = 1,333 hPa · 29.92 inHg = 1013 hPa. Canada: oltre 31.00 inHg procedura speciale (Lido 3.30.6.3).",
+   tbl:()=>{const r=[];for(let b=29.0;b<=30.51;b+=0.1)r.push([b.toFixed(2),Math.round(b*33.8639)]);return tbl("inHg → hPa",["inHg","hPa"],r)+tbl("mmHg → hPa",["mmHg","hPa"],[730,740,745,750,755,760,765,770,780].map(m=>[m,Math.round(m*1.33322)]));}},
+ temp:{t:"Temperatura",u:[["c","°C",v=>v],["f","°F",v=>(v-32)*5/9]],def:"f",
+   out:b=>[[F(b,1)+" °C","Celsius"],[F(b*9/5+32,1)+" °F","Fahrenheit"]],note:"°C = (°F − 32) × 5/9.",
+   tbl:()=>tbl("°F → °C",["°F","°C"],[-4,5,14,23,32,41,50,59,68,77,86,95,104].map(f=>[f,Math.round((f-32)*5/9)]))},
+ wind:{t:"Vento e velocità",u:[["kt","kt",v=>v],["kmh","km/h",v=>v/1.852],["ms","m/s",v=>v*1.94384],["mph","mph",v=>v/1.15078]],def:"ms",
+   out:b=>[[F(b,0)+" kt","nodi"],[F(b*1.852,0)+" km/h","chilometri/ora"],[F(b/1.94384,1)+" m/s","metri/secondo"],[F(b*1.15078,0)+" mph","miglia/ora"]],
+   note:"Russia e Cina possono dare il vento in m/s: 1 m/s ≈ 2 kt.",tbl:()=>tbl("m/s → kt",["m/s","kt"],[2,4,5,6,8,10,12,15,20,25].map(v=>[v,Math.round(v*1.94384)]))},
+ dist:{t:"Distanze",u:[["nm","NM",v=>v*1852],["km","km",v=>v*1000],["sm","SM",v=>v*1609.344],["m","m",v=>v],["ft","ft",v=>v*0.3048]],def:"nm",
+   out:b=>[[F(b/1852,1)+" NM","miglia nautiche"],[F(b/1000,1)+" km","chilometri"],[F(b/1609.344,1)+" SM","miglia terrestri"],[F(b,0)+" m","metri"],[F(b/0.3048,0)+" ft","piedi"]],note:"Lunghezze pista spesso in ft in USA/Canada: 10000 ft = 3048 m."},
+ mass:{t:"Pesi",u:[["kg","kg",v=>v],["t","t",v=>v*1000],["lb","lb",v=>v*0.45359237]],def:"lb",
+   out:b=>[[F(b,0)+" kg","chilogrammi"],[F(b/1000,1)+" t","tonnellate"],[F(b/0.45359237,0)+" lb","libbre"]],note:"1 kg = 2,2046 lb."},
+ fuel:{t:"Carburante",u:[["kg","kg",v=>v],["l","litri",null],["usg","USG",null],["lb","lb",v=>v*0.45359237]],def:"l",dens:true,
+   out:(b,d)=>[[F(b,0)+" kg","chilogrammi"],[F(b/d,0)+" L","litri"],[F(b/d/3.78541,0)+" USG","galloni USA"],[F(b/0.45359237,0)+" lb","libbre"]],
+   note:"Densità dalla ricevuta del rifornimento (tipico Jet A-1 0,78–0,82 kg/L). Controllo rifornimento e discrepanze: OM-A/FCOM."}
+};
+const S={cat:"vis",unit:null,dens:0.8};
+try{const s=JSON.parse(localStorage.getItem("ekconv")||"{}");Object.assign(S,s);}catch(e){}
+function save(){try{localStorage.setItem("ekconv",JSON.stringify({cat:S.cat,dens:S.dens}));}catch(e){}}
+function render(){const c=C[S.cat];if(!S.unit||!c.u.find(u=>u[0]===S.unit))S.unit=c.def;
+  $c("cvCat").innerHTML=Object.entries(C).map(([k,v])=>`<button data-c="${k}" aria-pressed="${k===S.cat}">${v.t}</button>`).join("");
+  $c("cvTitle").textContent=c.t;
+  $c("cvUnits").innerHTML=c.u.map(u=>`<button data-u="${u[0]}" aria-pressed="${u[0]===S.unit}">${u[1]}</button>`).join("")+(c.dens?`<label style="margin-left:10px;color:var(--muted)">densità <input id="cvDens" value="${S.dens}" inputmode="decimal" style="font:600 1rem var(--f-mono);width:4.2em;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"> kg/L</label>`:"");
+  $c("cvNote").textContent=c.note||"";$c("cvTbl").innerHTML=c.tbl?c.tbl():"";
+  if(c.dens)$c("cvDens").addEventListener("input",e=>{const d=fr(e.target.value);if(d>0.5&&d<1){S.dens=d;save();calc();}});
+  calc();}
+function calc(){const c=C[S.cat],v=fr($c("cvVal").value);if(!isFinite(v)){$c("cvOut").innerHTML="";return;}
+  const u=c.u.find(x=>x[0]===S.unit);let b;
+  if(c.dens){b=S.unit==="l"?v*S.dens:S.unit==="usg"?v*3.78541*S.dens:u[2](v);$c("cvOut").innerHTML=c.out(b,S.dens).map(o=>`<div><b>${o[0]}</b><span>${o[1]}</span></div>`).join("");return;}
+  b=u[2](v);$c("cvOut").innerHTML=c.out(b).map(o=>`<div><b>${o[0]}</b><span>${o[1]}</span></div>`).join("");}
+// OM-C 10.4.1.2 table
+const TH=[200,300,400,500,600,700,800,900,1000,1500,2000,3000,4000,5000];
+const TT={0:[20,20,30,30,40,40,50,50,60,90,120,170,230,280],"-10":[20,30,40,50,60,70,80,90,100,150,200,290,390,490],"-20":[30,50,60,70,90,100,120,130,140,210,280,420,570,710],"-30":[40,60,80,100,120,140,150,170,190,280,380,570,760,950],"-40":[50,80,100,120,150,170,190,220,240,360,480,720,970,1210],"-50":[60,90,120,150,180,210,240,270,300,450,590,890,1190,1500]};
+function tc(){const t=fr($c("tcT").value),h=fr($c("tcH").value),o=$c("tcOut");
+  if(!isFinite(t)||!isFinite(h)||h<=0){o.textContent="Inserisci temperatura e altezza.";return;}
+  if(t>0){o.innerHTML="OAT sopra 0 °C: <b>nessuna correzione</b>.";return;}
+  if(t<-50){o.textContent="Sotto −50 °C: fuori tabella OM-C.";return;}
+  const row=Math.max(-50,-10*Math.ceil(-t/10-1e-9));const r=TT[String(row)];let corr,col;
+  if(h<=5000){const i=TH.findIndex(x=>x>=h);col=TH[i];corr=r[i];}else{const slope=(r[13]-r[12])/1000;corr=Math.round(r[13]+(h-5000)*slope);col="estrapolato";}
+  o.innerHTML=`Correzione <b>+${corr} ft</b> · quota corretta <b>${F(h+corr,0)} ft</b> sopra l'aeroporto<br><span class="note">riga ${row} °C, colonna ${col}${typeof col==="number"?" ft":""}${corr<100?" · meno di 100 ft: non toccare FMS/FCU (ma correggi DA/MDA)":""}</span>`;}
+function showConv(){document.querySelectorAll("nav [role=tab]").forEach(b=>b.setAttribute("aria-selected",String(b.id==="tab-conv")));
+  document.querySelectorAll("section.sheet").forEach(s=>{s.hidden=s.id!=="pane-conv";});render();}
+function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$c("tab-conv"))return;
+  const b=document.createElement("button");b.setAttribute("role","tab");b.id="tab-conv";b.setAttribute("aria-selected","false");b.textContent="Conversioni";
+  const ref=document.getElementById("tab-ask");ref&&ref.parentNode===nav?nav.insertBefore(b,ref):nav.appendChild(b);b.addEventListener("click",showConv);
+  nav.addEventListener("click",e=>{const t=e.target.closest("[role=tab]");if(t&&t!==b){b.setAttribute("aria-selected","false");$c("pane-conv").hidden=true;}});
+  const pane=$c("pane-conv"),last=[...document.querySelectorAll("section.sheet")].filter(s=>s!==pane).pop();if(last&&last.parentNode)last.parentNode.insertBefore(pane,last.nextSibling);
+  $c("cvCat").addEventListener("click",e=>{const x=e.target.closest("[data-c]");if(x){S.cat=x.dataset.c;S.unit=null;save();render();}});
+  $c("cvUnits").addEventListener("click",e=>{const x=e.target.closest("[data-u]");if(x){S.unit=x.dataset.u;render();}});
+  $c("cvVal").addEventListener("input",calc);$c("tcT").addEventListener("input",tc);$c("tcH").addEventListener("input",tc);
+  if(typeof window.show==="function"&&!window.show.__ekc){const o=window.show;const w=function(){$c("pane-conv").hidden=true;b.setAttribute("aria-selected","false");return o.apply(this,arguments);};w.__ekc=1;w.__ek=o.__ek;window.show=w;try{show=w;}catch(e){}}
+  render();}
+window.EKConv={show:showConv};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
+})();
 })();
