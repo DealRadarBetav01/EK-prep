@@ -359,9 +359,13 @@ async function omcRow(c){if(!ready())return null;for(const s of KB.index.section
 async function mentions(c,docs,max){if(!ready())return [];const re=new RegExp("\\b"+c+"\\b");const out=[];
   for(const s of KB.index.sections.filter(s=>docs.includes(s.d)&&!(s.d==="lido"&&(/^lido:1\./.test(s.i)||/Decod|Encod|List of|Codes|ATIS Frequenc|VOLMET|Abbreviation/i.test(s.t))))){if(out.length>=max)break;const x=await T(s.i);if(!re.test(x))continue;
     const ss=x.replace(/\s+/g," ").split(/(?<=[.!?])\s+/).filter(y=>re.test(y)).slice(0,2).map(y=>y.slice(0,240));out.push({s,ss});}return out;}
-function ofpApts(){const r={};try{const t=(typeof OFP!=="undefined"&&OFP&&OFP.text)||"";if(!t)return r;const m=window.RouteMap?RouteMap.parse(t):{};
+function ofpApts(){let r={};try{const t=(typeof OFP!=="undefined"&&OFP&&OFP.text)||"";
+    if(t){const m=window.RouteMap?RouteMap.parse(t):{};
     const R=typeof parseOffline==="function"?(()=>{try{return parseOffline(t);}catch(e){return {};}})():{};
-    if(R.dep||m.dep)r[R.dep||m.dep]="DEP";if(R.dest||m.dest)r[R.dest||m.dest]="DEST";(m.altn||[]).forEach(a=>{if(!r[a])r[a]="ALTN";});(m.edtoAlts||[]).forEach(a=>{if(!r[a])r[a]="ERA";});}catch(e){}return r;}
+    if(R.dep||m.dep)r[R.dep||m.dep]="DEP";if(R.dest||m.dest)r[R.dest||m.dest]="DEST";(m.altn||[]).forEach(a=>{if(!r[a])r[a]="ALTN";});(m.edtoAlts||[]).forEach(a=>{if(!r[a])r[a]="ERA";});
+    if(Object.keys(r).length)LS.set("ofp",{r,saved:Date.now()});}
+    else if(typeof OFP!=="undefined"&&OFP&&OFP.pray&&OFP.pray.dep){r[OFP.pray.dep]="DEP";r[OFP.pray.dest]="DEST";}
+    if(!Object.keys(r).length){const S=LS.get("ofp",null);if(S&&S.r&&Date.now()-(S.saved||0)<3*864e5)r=S.r;}}catch(e){}return r;}
 
 /* ---------- what to expect (rules over the extracted text) ---------- */
 function expect(all,cci){const X=[];const has=rx=>rx.test(all);
@@ -452,6 +456,7 @@ function wire(){const nav=document.querySelector("nav[role=tablist]");if(!nav||$
   const pane=$a("pane-apt"),first=document.querySelector("section.sheet:not(#pane-apt)");if(first&&first.parentNode)first.parentNode.insertBefore(pane,first.nextSibling);
   $a("apGo").addEventListener("click",()=>go($a("apQ").value));$a("apQ").addEventListener("keydown",e=>{if(e.key==="Enter")go($a("apQ").value);});
   $a("apChips").addEventListener("click",e=>{const x=e.target.closest("[data-apt]");if(x)go(x.dataset.apt);});
+  window.addEventListener("ekkbready",()=>{chips();if(!$a("pane-apt").hidden&&!$a("apOut").innerHTML){const r=ofpApts();const d=CUR||Object.keys(r).find(k=>r[k]==="DEST")||LS.get("last","");if(d)go(d);}});
   // keep extra panes hidden when the app switches tab itself (e.g. opening a manual section)
   if(typeof window.show==="function"&&!window.show.__ek){const o=window.show;const w=function(t){document.querySelectorAll("#pane-apt,#pane-pray,#pane-study").forEach(p=>p.hidden=true);["tab-apt","tab-pray","tab-study"].forEach(i=>{const x=$a(i);x&&x.setAttribute("aria-selected","false");});return o.apply(this,arguments);};w.__ek=1;window.show=w;try{show=w;}catch(e){}}
   if(typeof DOCORDER!=="undefined"){["apt","scb","study","tre"].forEach(d=>{if(!DOCORDER.includes(d))DOCORDER.push(d);});}
